@@ -36,18 +36,20 @@ function write(path, html) {
 }
 
 const CSS = `
-:root{--cream:#FBF6F1;--paper:#fff;--sand:#E8DDD3;--ink:#1A1A1A;--muted:#6B5E55;--rouge:#C1121F;--blush:#F6E4E1}
-*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+:root{color-scheme:dark;--bg:#130A10;--surface:#2A0F1F;--line:rgba(246,235,221,.14);--line-strong:rgba(246,235,221,.28);--text:#F6EBDD;--muted:#A89795;--accent:#D01A45;--on-accent:#F6EBDD;--display:#E11D48;--accent-text:#FF6B8A;--soft:#401124;--on-soft:#F7C6C0;--focus:#F7C6C0;--r-card:18px;--r-btn:12px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg) radial-gradient(70% 45% at 50% 0%,rgba(225,29,72,.14),transparent 70%) no-repeat;color:var(--text);font:16px/1.6 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 main{max-width:720px;margin:0 auto;padding:24px 20px 64px}
 header{display:flex;justify-content:space-between;align-items:center;max-width:720px;margin:0 auto;padding:16px 20px}
-.logo{font:600 24px 'Cormorant Garamond',Georgia,serif;color:var(--ink);text-decoration:none}
-nav a{color:var(--muted);text-decoration:none;font-size:14px;margin-left:14px}
-h1{font:500 40px/1.1 'Cormorant Garamond',Georgia,serif;margin:16px 0 12px}h2{font:500 28px/1.2 'Cormorant Garamond',Georgia,serif;margin:36px 0 12px}
+.logo{font:550 22px Fraunces,Georgia,serif;color:var(--text);text-decoration:none}.logo i{color:var(--display);font-weight:500}
+nav a{color:var(--muted);text-decoration:none;font-size:14px;margin-left:14px}nav a:hover{color:var(--text)}
+h1{font:450 40px/1.1 Fraunces,Georgia,serif;margin:16px 0 12px}h2{font:450 28px/1.2 Fraunces,Georgia,serif;margin:36px 0 12px}
 .lead{color:var(--muted);font-size:18px}.muted{color:var(--muted);font-size:14px}
-.cta{display:inline-block;background:var(--rouge);color:#fff;font-weight:600;padding:14px 22px;border-radius:12px;text-decoration:none;margin:12px 0}
-ul.list{list-style:none;padding:0;margin:0}ul.list li{background:var(--paper);border:1px solid var(--sand);border-radius:16px;padding:14px 16px;margin:10px 0}
-ul.list a{color:var(--ink);text-decoration:none}.t{font-weight:600}.chips a{display:inline-block;background:var(--paper);border:1px solid var(--sand);border-radius:999px;padding:6px 12px;margin:4px 4px 0 0;color:var(--ink);text-decoration:none;font-size:14px}
-.card{background:var(--blush);border-radius:16px;padding:14px 16px;margin:10px 0}footer{max-width:720px;margin:0 auto;padding:24px 20px;color:var(--muted);font-size:13px}
+.cta{display:inline-block;background:var(--accent);color:var(--on-accent);font-weight:600;padding:14px 22px;border-radius:var(--r-btn);text-decoration:none;margin:12px 0}
+ul.list{list-style:none;padding:0;margin:0}ul.list li{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:14px 16px;margin:10px 0}
+ul.list a{color:var(--text);text-decoration:none}.t{font-weight:600}.chips a{display:inline-block;background:var(--surface);border:1px solid var(--line-strong);border-radius:999px;padding:6px 12px;margin:4px 4px 0 0;color:var(--text);text-decoration:none;font-size:14px}
+a{color:var(--accent-text)}
+.card{background:var(--soft);color:var(--on-soft);border-radius:var(--r-card);padding:14px 16px;margin:10px 0}footer{max-width:720px;margin:0 auto;padding:24px 20px;color:var(--muted);font-size:13px}
 article p{white-space:pre-line}`;
 
 function layout({ path, title, description, body, jsonld = [] }) {
@@ -57,12 +59,12 @@ function layout({ path, title, description, body, jsonld = [] }) {
 <title>${esc(title)}</title><meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${url}"><meta name="rating" content="adult">
 <meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${url}"><meta property="og:site_name" content="Lick or Lie">
-<meta name="theme-color" content="#FBF6F1"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta property="og:image" content="${SITE}/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#130A10"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta property="og:image" content="${SITE}/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&family=Manrope:wght@400;600&display=swap" rel="stylesheet">
 <style>${CSS}</style>
 ${jsonld.map(j => `<script type="application/ld+json">${JSON.stringify(j)}</script>`).join('')}
 </head><body>
-<header><a class="logo" href="/">Lick or Lie 👅</a><nav><a href="/party-agenda/">Party agenda</a><a href="/clubs/">Clubs</a><a href="/blog/">Blog</a></nav></header>
+<header><a class="logo" href="/">Lick <i>or</i> Lie 👅</a><nav><a href="/party-agenda/">Party agenda</a><a href="/clubs/">Clubs</a><a href="/blog/">Blog</a></nav></header>
 <main>${body}</main>
 <footer>18+ only. Lick or Lie is a free truth or dare game for adults. Event details come from the organisers' own websites; always check with the organiser before you go.</footer>
 </body></html>`;

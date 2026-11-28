@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { dur, ease } from '../utils/motion';
 import { X, Users, Timer, Shield, SkipForward } from 'lucide-react';
 import { GameLevel, Player, Question } from '../types';
 import { getValidInteractionPartners } from '../utils/interactionRules';
-import { Btn, LevelBar, Sheet, Wordmark } from '../components/ui';
+import { Btn, LevelBar, Sheet, Wordmark, LEVELS, LEVEL_VAR } from '../components/ui';
 
 interface Props {
   type: 'truth' | 'dare';
@@ -47,13 +48,16 @@ const GameScreen: React.FC<Props> = ({
   // timer 1 in de database betekent: geen timer
   const hasTimer = isDare && total > 1;
   const longText = question.text.length > 140;
+  const reduce = useReducedMotion();
+  const glows = document.documentElement.dataset.theme !== 'silk';
+  const step = (d: number) => (reduce ? { duration: 0.12 } : { duration: dur.card, ease: ease.silk, delay: d });
 
   return (
-    <div className="flex flex-col h-full px-4 sm:px-6 pt-2 pb-safe mx-auto w-full max-w-2xl">
+    <div className="flex flex-col h-full px-5 sm:px-6 pt-2 pb-safe mx-auto w-full max-w-2xl bg-sheen">
       {/* Kopregel */}
       <header className="flex items-center justify-between h-14 shrink-0">
         <Btn variant="ghost" aria-label="Stop game" onClick={() => setSheet('stop')}><X size={22} strokeWidth={1.5} /></Btn>
-        <Wordmark className="text-2xl" />
+        <Wordmark className="text-[22px]" />
         <Btn variant="ghost" aria-label="Players" onClick={() => setSheet('players')}><Users size={22} strokeWidth={1.5} /></Btn>
       </header>
       <LevelBar level={level} className="shrink-0 mb-3" />
@@ -62,58 +66,70 @@ const GameScreen: React.FC<Props> = ({
       <AnimatePresence mode="wait">
         <motion.article
           key={question.text + currentPlayerIndex}
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -12 }}
-          transition={{ duration: 0.2 }}
+          initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16, filter: 'blur(6px)' }}
+          animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: 'blur(0px)' }}
+          exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8, transition: { duration: dur.exit } }}
+          transition={reduce ? { duration: 0.12 } : { duration: dur.card, ease: ease.silk }}
           className="relative flex-1 min-h-0 bg-paper rounded-card shadow-card p-6 sm:p-10 flex flex-col overflow-hidden"
         >
-          <div className="flex items-center justify-between">
+          {/* Haarlijn in de huidige levelkleur */}
+          <span className="absolute inset-x-0 top-0 h-[2px]" style={{ background: LEVEL_VAR[Math.max(0, LEVELS.indexOf(level))] }} />
+          {glows && !reduce && (
+            <motion.span aria-hidden="true" className="absolute inset-0 rounded-card pointer-events-none shadow-glow" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }} />
+          )}
+          <motion.div className="flex items-center justify-between" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={step(0)}>
             {isDare ? (
-              <span className="font-serif text-[40px] leading-none text-rouge">Dare 😈</span>
+              <span className="font-serif t-display text-[34px] leading-none text-rouge-display">Dare 😈</span>
             ) : (
-              <span className="font-serif text-[34px] leading-none px-4 py-1 rounded-full bg-blush">Truth 🤭</span>
+              <span className="font-serif t-display text-[28px] leading-none px-4 py-1 rounded-full bg-blush text-on-soft">Truth 🤭</span>
             )}
             {hasTimer && timerStarted && (
-              <span className="font-serif text-[34px] leading-none tabular-nums text-rouge">{Math.floor(countdown / 60)}:{String(countdown % 60).padStart(2, '0')}</span>
+              <span className="font-serif t-display text-[30px] leading-none tnum text-rouge-display">{Math.floor(countdown / 60)}:{String(countdown % 60).padStart(2, '0')}</span>
             )}
-          </div>
-          <p className={`font-serif font-medium my-auto py-4 overflow-y-auto ${longText ? 'text-[21px] sm:text-[26px]' : 'text-[24px] sm:text-[32px]'} leading-snug`}>
-            {parts.map((p, i) => (typeof p === 'string' ? <span key={i}>{p}</span> : <span key={i} className="text-rouge">{p.name}</span>))}
-          </p>
+          </motion.div>
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={step(0.08)} className={`font-serif t-question my-auto py-4 overflow-y-auto ${longText ? 'text-[20px] sm:text-[24px]' : 'text-[24px] sm:text-[30px]'} leading-[1.3]`}>
+            {parts.map((p, i) => (typeof p === 'string' ? <span key={i}>{p}</span> : <span key={i} className="text-rouge-display">{p.name}</span>))}
+          </motion.p>
           {hasTimer && !timerStarted && (
-            <button onClick={onStartTimer} className="self-start flex items-center gap-2 h-11 px-4 rounded-full bg-blush font-semibold text-[15px]">
-              <Timer size={18} strokeWidth={1.5} /> Start {Math.floor(total / 60)}:{String(total % 60).padStart(2, '0')} timer
-            </button>
+            <div className="relative self-start flex flex-col items-start gap-1.5">
+              {/* Lichtstraal draait rond de knop tot de timer start */}
+              <button onClick={onStartTimer} className="beam relative rounded-full p-[2px] overflow-hidden transition active:scale-[0.98]">
+                <span aria-hidden="true" className="beam-ray" />
+                <span className="relative flex items-center gap-2 h-11 px-4 rounded-full bg-blush text-ink font-semibold text-[15px]">
+                  <Timer size={18} strokeWidth={1.5} className="text-rouge-display" /> Start {Math.floor(total / 60)}:{String(total % 60).padStart(2, '0')} timer
+                </span>
+              </button>
+              <span className="text-[13px] text-muted pl-1">Tap when you're ready 😈</span>
+            </div>
           )}
           {hasTimer && timerStarted && (
-            <div className="absolute left-0 bottom-0 h-[3px] bg-rouge transition-all duration-1000 ease-linear" style={{ width: `${(countdown / total) * 100}%` }} />
+            <div className="absolute inset-x-0 bottom-0 h-[3px] bg-sand"><div className="h-full bg-rouge-display transition-all duration-1000 ease-linear" style={{ width: `${(countdown / total) * 100}%` }} /></div>
           )}
         </motion.article>
       </AnimatePresence>
 
       {/* Beurt + acties */}
-      <p className="shrink-0 text-[13px] font-semibold tracking-[0.08em] uppercase text-muted mt-3 mb-2">
+      <p className="shrink-0 text-[12px] font-bold tracking-[0.12em] uppercase text-muted mt-3 mb-2">
         {current.name}, your turn 🫣
       </p>
-      <div className="shrink-0 flex gap-2 pb-2">
+      <motion.div className="shrink-0 flex gap-2 pb-2" key={"a" + question.text + currentPlayerIndex} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={step(0.16)}>
         <Btn className="flex-1" disabled={current.passesLeft === 0} onClick={() => setSheet('pass')}>
           <SkipForward size={18} strokeWidth={1.5} /> Pass <span className="text-muted font-medium">{current.passesLeft}</span>
         </Btn>
         <Btn className="flex-1" disabled={current.jokersLeft === 0} onClick={() => setSheet('joker')}>
           <Shield size={18} strokeWidth={1.5} /> Joker <span className="text-muted font-medium">{current.jokersLeft}</span>
         </Btn>
-        <Btn variant="primary" className="flex-[1.4]" onClick={onNext}>
+        <Btn variant="primary" className="flex-[1.4]" onClick={onNext} disabled={hasTimer && !timerStarted} aria-label={hasTimer && !timerStarted ? "Start the timer first" : undefined}>
           {hasTimer && timerStarted ? 'Done ✓' : 'Next ›'}
         </Btn>
-      </div>
+      </motion.div>
 
       {/* Panelen */}
       <Sheet open={sheet === 'players'} onClose={() => setSheet(null)} title="Players">
         <ul className="divide-y divide-sand">
           {players.map((p, i) => (
             <li key={p.name} className="flex items-center gap-3 py-3">
-              <span className={`w-2 h-2 rounded-full ${i === currentPlayerIndex ? 'bg-rouge' : 'bg-transparent'}`} />
+              <span className={`w-2 h-2 rounded-full ${i === currentPlayerIndex ? 'bg-rouge-display' : 'bg-transparent'}`} />
               <div className="flex-1">
                 <div className="font-medium">{p.name}</div>
                 <div className="text-[13px] text-muted">{p.gender === 'male' ? 'Man' : 'Woman'} · {p.orientation === 'bisexual' ? 'Bi' : 'Straight'}</div>

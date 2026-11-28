@@ -4,8 +4,22 @@
     <meta charset="UTF-8" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" /> <link rel="icon" type="image/svg+xml" href="/favicon.svg" /> <link rel="apple-touch-icon" href="/apple-touch-icon.png" /> <meta property="og:image" content="https://www.lickorlie.com/og-image.png" /> <meta property="og:image:width" content="1200" /> <meta property="og:image:height" content="630" /> <meta name="twitter:card" content="summary_large_image" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#FBF6F1" />
-    
+    <meta name="theme-color" content="#130A10" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..600,0..100,0..1;1,9..144,400..600,0..100,0..1&family=Manrope:wght@400;500;600;700&display=swap" />
+    <script>
+      /* Thema vóór de eerste paint: Nightfire standaard, Silk of Auto alleen als de speler dat koos */
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem('theme'); } catch (e) {}
+        if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'nightfire' : 'silk';
+        if (t !== 'nightfire' && t !== 'silk') t = 'nightfire';
+        document.documentElement.dataset.theme = t;
+        var m = document.querySelector('meta[name=theme-color]');
+        if (m) m.content = t === 'nightfire' ? '#130A10' : '#FBF4EC';
+      })();
+    </script>
     <title>Lick or Lie · Truth or dare for grown-ups</title>
   </head>
   <body>

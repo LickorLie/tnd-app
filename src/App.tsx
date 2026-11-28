@@ -3,7 +3,9 @@ import FullscreenAd from './components/FullscreenAd';
 import ShareMenu from './components/ShareMenu';
 import AgeGate from './components/AgeGate';
 import TabBar, { Tab } from './components/TabBar';
-import { Btn, Sheet, LEVEL_EMOJI } from './components/ui';
+import { motion } from 'framer-motion';
+import { Btn, Sheet, LEVEL_EMOJI, LEVELS, LEVEL_VAR } from './components/ui';
+import { dur, ease } from './utils/motion';
 import { EditionPicker, PlayerSetup } from './screens/PlayScreens';
 import GameScreen from './screens/GameScreen';
 import Social from './screens/Social';
@@ -355,7 +357,15 @@ const App: React.FC = () => {
       {/* Level up-melding */}
       {levelToast && (
         <div className="fixed top-4 inset-x-0 z-50 flex justify-center pointer-events-none">
-          <div className="bg-ink text-cream rounded-full px-4 py-2 text-sm font-semibold shadow-card">Level up: {levelToast} {LEVEL_EMOJI[levelToast]}</div>
+          <motion.div
+            initial={{ opacity: 0, y: -16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: dur.toast, ease: ease.silk }}
+            className="toast flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold shadow-card"
+          >
+            <span className="w-2 h-2 rounded-full" style={{ background: LEVEL_VAR[LEVELS.indexOf(levelToast)] }} />
+            Level up: {levelToast} {LEVEL_EMOJI[levelToast]}
+          </motion.div>
         </div>
       )}
 

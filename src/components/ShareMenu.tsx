@@ -1,15 +1,6 @@
 import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  Share2, 
-  MessageCircle, 
-  Camera, 
-  Video, 
-  MessageSquare,
-  Phone,
-  Share2Icon
-} from 'lucide-react';
-import Modal from './Modal';
+import { Camera, MessageCircle, Video, MessageSquare, Phone, Share2 } from 'lucide-react';
+import { Sheet } from './ui';
 
 interface ShareMenuProps {
   isOpen: boolean;
@@ -17,43 +8,31 @@ interface ShareMenuProps {
   onShare: (platform: string) => void;
 }
 
-const ShareMenu: React.FC<ShareMenuProps> = ({ isOpen, onClose, onShare }) => {
-  const shareOptions = [
-    { id: 'snapchat', icon: Camera, label: 'Snapchat', color: 'bg-yellow-400', emoji: '👻' },
-    { id: 'instagram', icon: MessageCircle, label: 'Instagram', color: 'bg-pink-500', emoji: '📸' },
-    { id: 'tiktok', icon: Video, label: 'TikTok', color: 'bg-black', emoji: '🎵' },
-    { id: 'whatsapp', icon: MessageSquare, label: 'WhatsApp', color: 'bg-green-500', emoji: '💬' },
-    { id: 'sms', icon: Phone, label: 'SMS', color: 'bg-blue-500', emoji: '📱' },
-        { id: 'other', icon: Share2Icon , label: 'Other', color: 'bg-red-500', emoji: '📩' },
+const shareOptions = [
+  { id: 'snapchat', icon: Camera, label: 'Snapchat', emoji: '👻' },
+  { id: 'instagram', icon: MessageCircle, label: 'Instagram', emoji: '📸' },
+  { id: 'tiktok', icon: Video, label: 'TikTok', emoji: '🎵' },
+  { id: 'whatsapp', icon: MessageSquare, label: 'WhatsApp', emoji: '💬' },
+  { id: 'sms', icon: Phone, label: 'SMS', emoji: '📱' },
+  { id: 'other', icon: Share2, label: 'Other', emoji: '📩' },
+];
 
-  ];
-
-  return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Share Game">
-      <div className="p-6">
-        <div className="grid grid-cols-2 gap-4">
-          {shareOptions.map((option) => (
-            <motion.button
-              key={option.id}
-              onClick={() => onShare(option.id)}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="flex flex-col items-center p-4 rounded-xl bg-gradient-to-br from-gray-50 to-gray-100 hover:from-gray-100 hover:to-gray-200 transition-colors border border-gray-200"
-            >
-              <div className={`${option.color} p-3 rounded-full text-white mb-2`}>
-                <option.icon size={24} />
-              </div>
-              <span className="text-sm font-medium text-gray-700">{option.label}</span>
-              <span className="text-2xl mt-1">{option.emoji}</span>
-            </motion.button>
-          ))}
-        </div>
-        <p className="text-center text-sm text-gray-500 mt-4">
-          Share this game with your friends! 🎮
-        </p>
-      </div>
-    </Modal>
-  );
-};
+const ShareMenu: React.FC<ShareMenuProps> = ({ isOpen, onClose, onShare }) => (
+  <Sheet open={isOpen} onClose={onClose} title="Share the game">
+    <div className="grid grid-cols-2 gap-2">
+      {shareOptions.map(o => (
+        <button
+          key={o.id}
+          onClick={() => onShare(o.id)}
+          className="flex items-center gap-3 p-4 rounded-btn bg-paper border border-sand text-left hover:bg-paper-hover active:scale-[0.98] transition duration-[120ms]"
+        >
+          <span className="w-10 h-10 rounded-full bg-blush text-on-soft flex items-center justify-center shrink-0"><o.icon size={20} strokeWidth={1.5} /></span>
+          <span className="text-[15px] font-semibold">{o.label} <span aria-hidden="true">{o.emoji}</span></span>
+        </button>
+      ))}
+    </div>
+    <p className="text-center text-[13px] text-muted mt-4">Share this game with your friends 😏</p>
+  </Sheet>
+);
 
 export default ShareMenu;
