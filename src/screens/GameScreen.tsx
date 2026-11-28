@@ -4,6 +4,8 @@ import { dur, ease } from '../utils/motion';
 import { X, Users, Timer, Shield, SkipForward } from 'lucide-react';
 import { GameLevel, Player, Question } from '../types';
 import { getValidInteractionPartners } from '../utils/interactionRules';
+import { cardDealFor } from '../utils/cardDeals';
+import { track } from '../utils/analytics';
 import { Btn, LevelBar, Sheet, Wordmark, LEVELS, LEVEL_VAR } from '../components/ui';
 
 interface Props {
@@ -19,12 +21,14 @@ interface Props {
   onJoker: () => void;
   onPass: () => void;
   onStop: () => void;
+  country?: string | null;
 }
 
 const GameScreen: React.FC<Props> = ({
   type, question, players, currentPlayerIndex, level, countdown, timerStarted,
-  onStartTimer, onNext, onJoker, onPass, onStop,
+  onStartTimer, onNext, onJoker, onPass, onStop, country,
 }) => {
+  const deal = useMemo(() => cardDealFor(question.text, country), [question.text, country]);
   const current = players[currentPlayerIndex];
   const [sheet, setSheet] = useState<null | 'players' | 'stop' | 'joker' | 'pass'>(null);
 
@@ -90,6 +94,13 @@ const GameScreen: React.FC<Props> = ({
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={step(0.08)} className={`font-serif t-question my-auto py-4 overflow-y-auto ${longText ? 'text-[20px] sm:text-[24px]' : 'text-[24px] sm:text-[30px]'} leading-[1.3]`}>
             {parts.map((p, i) => (typeof p === 'string' ? <span key={i}>{p}</span> : <span key={i} className="text-rouge-display">{p.name}</span>))}
           </motion.p>
+          {deal && (
+            <a href={deal.url} target="_blank" rel="sponsored noopener noreferrer"
+              onClick={() => track('sponsor_click', { placement: 'game_card', sponsor: deal.partner, path: deal.path })}
+              className="self-start mb-2 text-[13px] text-muted underline underline-offset-2">
+              {deal.label} → {deal.partner} <span className="opacity-60">· ad</span>
+            </a>
+          )}
           {hasTimer && !timerStarted && (
             <div className="relative self-start flex flex-col items-start gap-1.5">
               {/* Lichtstraal draait rond de knop tot de timer start */}
