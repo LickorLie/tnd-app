@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronLeft, CircleAlert, MoreHorizontal, Share2 } from 'lucide-react';
+import { ChevronLeft, AlertCircle, MoreHorizontal, Share2 } from 'lucide-react';
 import { GameTheme, Player, Gender, Orientation } from '../types';
 import { Btn, Segmented, Sheet, Wordmark } from '../components/ui';
 
@@ -96,7 +96,7 @@ export const PlayerSetup: React.FC<{
         <Btn type="submit" full disabled={!form.name.trim() || duplicate}>
           {editing !== null ? 'Save player' : '+ Add player'}
         </Btn>
-        {duplicate && form.name.trim() && <p className="flex items-center gap-1 text-[13px] text-rouge-text"><CircleAlert size={14} /> This name is already playing.</p>}
+        {duplicate && form.name.trim() && <p className="flex items-center gap-1 text-[13px] text-rouge-text"><AlertCircle size={14} /> This name is already playing.</p>}
       </form>
 
       {/* Alleen de lijst scrollt */}

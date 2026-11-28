@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronLeft, CircleAlert, ExternalLink, MapPin } from 'lucide-react';
+import { ChevronLeft, AlertCircle, ExternalLink, MapPin } from 'lucide-react';
 import { supabase } from '../utils/supabase';
 import { track } from '../utils/analytics';
 import { Place, matchesPlace, itemDistance, formatTrip } from '../utils/geo';
@@ -283,7 +283,7 @@ const SubmitCard: React.FC = () => {
       <textarea value={text} onChange={e => setText(e.target.value)} maxLength={300} rows={4} placeholder="Your question or dare… use [partner] for another player"
         className="w-full p-3.5 rounded-field bg-paper border border-sand-strong placeholder:text-muted outline-none hover:border-muted focus:border-2 focus:border-focus" />
       <p className="text-[13px] text-muted">We check every card before it goes into the game 🫣 Don't include names or personal details.</p>
-      {state === 'error' && <p className="flex items-center gap-1 text-[13px] text-rouge-text"><CircleAlert size={14} />Something went wrong. Please try again later.</p>}
+      {state === 'error' && <p className="flex items-center gap-1 text-[13px] text-rouge-text"><AlertCircle size={14} />Something went wrong. Please try again later.</p>}
       <Btn variant="primary" full type="submit" disabled={text.trim().length < 10 || state === 'sending'}>Send in</Btn>
     </form>
   );

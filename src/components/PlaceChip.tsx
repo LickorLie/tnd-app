@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { MapPin, LocateFixed } from 'lucide-react';
 import { CITIES, COUNTRIES, Place, countryName } from '../utils/geo';
-import { CircleAlert } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { Btn, Sheet } from './ui';
 
 /* 📍 Leiden · 50 km   of   📍 NL · Noord-Holland — tik om te kiezen.
@@ -56,7 +56,7 @@ const PlaceChip: React.FC<{ place: Place; onChange: (p: Place) => void }> = ({ p
           className="w-full h-12 mb-3 rounded-btn bg-paper border border-sand-strong hover:bg-paper-hover flex items-center justify-center gap-2 font-semibold disabled:opacity-40">
           <LocateFixed size={18} strokeWidth={1.5} />{locating ? 'Finding you…' : draft.city === 'Near me' ? 'Using your location ✓' : 'Use my location'}
         </button>
-        {locError && <p className="flex items-center gap-1 text-[13px] text-rouge-text mb-3"><CircleAlert size={14} />{locError}</p>}
+        {locError && <p className="flex items-center gap-1 text-[13px] text-rouge-text mb-3"><AlertCircle size={14} />{locError}</p>}
 
         <label className="block text-[13px] font-semibold mb-1">Or pick a town</label>
         <select value={draft.city && draft.city !== 'Near me' ? draft.city : ''} onChange={e => pickCity(e.target.value)}
