@@ -294,6 +294,7 @@ const App: React.FC = () => {
           onJoker={handleUseJoker}
           onPass={handleUsePass}
           onStop={stopGame}
+          country={place.country}
         />
       );
     }
