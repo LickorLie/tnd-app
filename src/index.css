@@ -1,19 +1,71 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* LickOrLie brandbook: Chic & minimal */
-:root {
-  --cream: #FBF6F1; --paper: #FFFFFF; --sand: #E8DDD3; --ink: #1A1A1A; --muted: #6B5E55;
-  --rouge: #C1121F; --rouge-ink: #FFFFFF; --blush: #F6E4E1;
-  --lvl-1: #D9C7B8; --lvl-2: #D98C8C; --lvl-3: #B43A3A; --lvl-4: #7A0C14;
+/* LickOrLie stijl: Nightfire (donker, standaard) & Silk (licht). Zelfde tokens, andere waarden. */
+:root, :root[data-theme="nightfire"] {
+  color-scheme: dark;
+  --bg:#130A10; --surface:#2A0F1F; --surface-raised:#341A28; --surface-hover:#321827;
+  --line:rgba(246,235,221,.14); --line-strong:rgba(246,235,221,.28);
+  --text:#F6EBDD; --muted:#A89795;
+  --accent:#D01A45; --accent-hover:#D01A45; --accent-pressed:#B8173D; --on-accent:#F6EBDD;
+  --accent-display:#E11D48; --accent-text:#FF6B8A; --accent-soft:#401124; --on-soft:#F7C6C0;
+  --focus:#F7C6C0; --ok:#F7C6C0; --scrim:rgba(8,3,6,.72);
+  --level-1:#866167; --level-2:#F7C6C0; --level-3:#E11D48; --level-4:#FF3B6B;
+  --level-4-glow:0 0 10px rgba(255,59,107,.7); --level-track:#4B323D;
+  --r-card:18px; --r-btn:12px; --r-field:10px;
+  --shadow-card:0 0 0 1px rgba(246,235,221,.14), 0 18px 40px -18px rgba(0,0,0,.6);
+  --shadow-sheet:0 -12px 48px -12px rgba(0,0,0,.7);
+  --card-glow:0 0 80px -30px rgba(225,29,72,.45);
+  --hover-lift:0 0 0 4px rgba(225,29,72,.28), 0 8px 24px -6px rgba(225,29,72,.5);
+  --bg-sheen:radial-gradient(70% 45% at 50% 0%, rgba(225,29,72,.14), transparent 70%);
+  --fraunces-soft:0; --w-display:450; --w-question:400;
+  /* Partnerkaart: vast in beide thema's, zodat witte productfoto's rustig ogen */
+  --sponsor-bg:#F6EBDD; --sponsor-text:#2B1424; --sponsor-muted:#6E5C64; --sponsor-line:#F7C6C0;
 }
+:root[data-theme="silk"] {
+  color-scheme: light;
+  --bg:#FBF4EC; --surface:#FDFBF7; --surface-raised:#FFFCF8; --surface-hover:#FAF2E9;
+  --line:rgba(43,20,36,.14); --line-strong:rgba(43,20,36,.28);
+  --text:#2B1424; --muted:#6E5C64;
+  --accent:#C43D5C; --accent-hover:#B03450; --accent-pressed:#A82F4D; --on-accent:#FBF4EC;
+  --accent-display:#C43D5C; --accent-text:#A82F4D; --accent-soft:#F3D3CF; --on-soft:#2B1424;
+  --focus:#17484B; --ok:#17484B; --scrim:rgba(43,20,36,.45);
+  --level-1:#E39EA7; --level-2:#D26A7E; --level-3:#C43D5C; --level-4:#2B1424;
+  --level-4-glow:none; --level-track:#E2D9D4;
+  --r-card:24px; --r-btn:16px; --r-field:12px;
+  --shadow-card:0 1px 2px rgba(43,20,36,.06), 0 12px 32px -12px rgba(43,20,36,.16);
+  --shadow-sheet:0 -8px 40px -12px rgba(43,20,36,.28);
+  --card-glow:none; --hover-lift:0 6px 16px -6px rgba(196,61,92,.45);
+  --bg-sheen:radial-gradient(90% 60% at 15% 0%, rgba(255,255,255,.7), transparent 60%);
+  --fraunces-soft:60; --w-display:500; --w-question:450;
+}
+
 html, body, #root { height: 100%; }
 /* Geen 'trek omlaag om te verversen' (iOS 16+/Android), zodat een spel niet per ongeluk wegvalt */
 html, body { overscroll-behavior-y: none; }
-body { margin: 0; background: var(--cream); color: var(--ink); font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: Manrope, system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
 /* Vult precies het scherm, ook op mobiel met adresbalk */
 .h-screen-safe { height: 100vh; height: 100dvh; }
 .pb-safe { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
 input, textarea, select { font-size: 16px; } /* voorkomt inzoomen op iOS */
+
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+::selection { background: var(--accent-soft); color: var(--text); }
+.font-serif { font-optical-sizing: auto; font-variation-settings: "SOFT" var(--fraunces-soft), "WONK" 0; }
+.font-serif i, .wm-or { font-variation-settings: "SOFT" var(--fraunces-soft), "WONK" 1; }
+.t-display { font-weight: var(--w-display); }
+.t-question { font-weight: var(--w-question); }
+.tnum { font-variant-numeric: tabular-nums; }
+.bg-sheen { background-image: var(--bg-sheen); }
+.toast { background: var(--surface-raised); color: var(--text); border: 1px solid var(--line-strong); }
+:root[data-theme="silk"] .toast { background: var(--text); color: var(--bg); border-color: transparent; }
+.tab-glow { box-shadow: 0 0 8px var(--accent-display); }
+:root[data-theme="silk"] .toast { background: var(--surface-raised); color: var(--text); border: 1px solid var(--line-strong); }
+:root[data-theme="silk"] .toast { background: var(--text); color: var(--bg); border-color: transparent; }
+.tab-glow { box-shadow: none; }
+.glow-lvl4 { box-shadow: var(--level-4-glow); }
+.theme-fade, .theme-fade * { transition: background-color .25s, color .25s, border-color .25s !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

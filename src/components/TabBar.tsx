@@ -19,9 +19,10 @@ const TabBar: React.FC<{ active: Tab; onChange: (t: Tab) => void }> = ({ active,
           <button
             key={id}
             onClick={() => onChange(id)}
-            className={`flex flex-col items-center gap-0.5 min-w-[64px] py-1 text-[11px] font-medium ${on ? 'text-rouge' : 'text-muted'}`}
+            className={`relative flex flex-col items-center gap-0.5 min-w-[64px] py-1 text-[11px] font-semibold rounded-btn transition active:scale-[0.96] ${on ? 'text-rouge-text' : 'text-muted'}`}
             aria-current={on ? 'page' : undefined}
           >
+            {on && <span aria-hidden="true" className="absolute -top-2 w-5 h-[3px] rounded-full bg-rouge-display tab-glow" />}
             <Icon size={22} strokeWidth={1.5} />
             {label}
           </button>

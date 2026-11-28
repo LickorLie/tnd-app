@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronLeft, ExternalLink, MapPin } from 'lucide-react';
+import { ChevronLeft, CircleAlert, ExternalLink, MapPin } from 'lucide-react';
 import { supabase } from '../utils/supabase';
 import { track } from '../utils/analytics';
 import { Place, matchesPlace, itemDistance, formatTrip } from '../utils/geo';
-import { Btn, Pill, Segmented, ScreenTitle } from '../components/ui';
+import { Btn, Chip, Pill, Segmented, ScreenTitle } from '../components/ui';
 import PlaceChip from '../components/PlaceChip';
 
 type Section = 'agenda' | 'poll' | 'clubs' | 'blog' | 'partners' | 'submit';
@@ -57,17 +57,17 @@ const Agenda: React.FC<{ place: Place }> = ({ place }) => {
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => track('event_click', { event: e.title })}
-              className="flex gap-4 py-3.5"
+              className="flex gap-4 py-3.5 -mx-2 px-2 rounded-field hover:bg-paper-hover transition duration-[120ms]"
             >
               <div className="w-12 text-center font-serif leading-none shrink-0">
                 <small className="block text-[11px] uppercase text-muted font-sans mb-0.5">{d.toLocaleDateString('en', { weekday: 'short' })}</small>
-                <b className="block text-[28px] text-rouge font-semibold">{d.getDate()}</b>
+                <b className="block text-[26px] text-rouge-display font-[550] tnum">{d.getDate()}</b>
                 <small className="text-[11px] uppercase text-muted font-sans">{d.toLocaleDateString('en', { month: 'short' })}</small>
               </div>
               <div className="flex-1">
-                <div className="font-semibold">{e.title} {e.featured && <Pill className="ml-1">Featured</Pill>}</div>
+                <div className="font-semibold text-[16px]">{e.title} {e.featured && <Pill className="ml-1">Featured</Pill>}</div>
                 <div className="text-[13px] text-muted">{[e.venue, e.city, !near && e.region, e.category].filter(Boolean).join(' · ')}</div>
-                {km !== null && <div className="text-[13px] font-semibold text-rouge mt-0.5">{formatTrip(km)}</div>}
+                {km !== null && <div className="text-[13px] font-semibold text-rouge-text mt-0.5">{formatTrip(km)}</div>}
               </div>
               {e.url && <ExternalLink size={16} strokeWidth={1.5} className="text-muted mt-1" />}
             </a>
@@ -120,17 +120,17 @@ const Poll: React.FC = () => {
 
   return (
     <div>
-      <p className="text-[13px] font-semibold tracking-[0.08em] uppercase text-rouge mb-2">Question of the week</p>
-      <h2 className="font-serif text-[28px] leading-tight font-medium mb-5">{poll.question}</h2>
+      <p className="text-[12px] font-bold tracking-[0.12em] uppercase text-rouge-text mb-2">Question of the week</p>
+      <h2 className="font-serif text-[28px] leading-tight t-display mb-5">{poll.question}</h2>
       <div className="space-y-2.5">
         {poll.options.map((o, i) => {
           const pct = total ? Math.round(((results?.[i] || 0) / total) * 100) : 0;
           return voted === null ? (
             <Btn key={i} full onClick={() => vote(i)} className="justify-start">{o}</Btn>
           ) : (
-            <div key={i} className="relative h-[52px] rounded-btn bg-paper ring-1 ring-inset ring-sand overflow-hidden flex items-center px-4">
-              <div className="absolute inset-y-0 left-0 bg-blush transition-all duration-700" style={{ width: `${pct}%` }} />
-              <span className="relative flex-1 font-medium">{o} {voted === i && '✓'}</span>
+            <div key={i} className={`relative h-[52px] rounded-btn bg-paper overflow-hidden flex items-center px-4 ${voted === i ? 'border-[1.5px] border-rouge-display' : 'border border-sand'}`}>
+              <div className="absolute inset-y-0 left-0 bg-blush transition-all duration-700 ease-[cubic-bezier(.2,.7,.2,1)]" style={{ width: `${pct}%` }} />
+              <span className={`relative flex-1 ${voted === i ? 'font-semibold' : 'font-medium'}`}>{o} {voted === i && <span className="text-ok">✓</span>}</span>
               <span className="relative text-[13px] font-semibold">{results ? `${pct}%` : ''}</span>
             </div>
           );
@@ -159,16 +159,16 @@ const Clubs: React.FC<{ place: Place }> = ({ place }) => {
       {sorted.map((p, i) => (
         <li key={p.id}>
           {!near && (i === 0 || sorted[i - 1].region !== p.region) && (
-            <p className="text-[13px] font-semibold tracking-[0.08em] uppercase text-rouge mt-5 mb-2 first:mt-0">{p.region || 'Other'}{p.country === 'BE' ? ' · BE' : ''}</p>
+            <p className="text-[12px] font-bold tracking-[0.12em] uppercase text-rouge-text mt-5 mb-2 first:mt-0">{p.region || 'Other'}{p.country === 'BE' ? ' · BE' : ''}</p>
           )}
           <a href={p.url || undefined} target="_blank" rel="noopener noreferrer" onClick={() => track('place_click', { place: p.name })}
-            className="block bg-paper ring-1 ring-inset ring-sand rounded-card p-4">
+            className="block bg-paper border border-sand rounded-card p-4 hover:bg-paper-hover hover:border-sand-strong active:scale-[0.99] transition duration-[120ms]">
             <div className="flex items-start justify-between gap-2">
-              <span className="font-serif text-[22px] font-semibold leading-tight">{p.name}</span>
+              <span className="font-serif text-[20px] font-[550] leading-[1.2]">{p.name}</span>
               {p.featured && <Pill tone="sand">Partner</Pill>}
             </div>
             <div className="text-[13px] text-muted flex items-center gap-1 mt-0.5"><MapPin size={13} strokeWidth={1.5} />{[p.city, p.category].filter(Boolean).join(' · ')}</div>
-            {itemDistance(p, place) !== null && <div className="text-[13px] font-semibold text-rouge mt-0.5">{formatTrip(itemDistance(p, place)!)}</div>}
+            {itemDistance(p, place) !== null && <div className="text-[13px] font-semibold text-rouge-text mt-0.5">{formatTrip(itemDistance(p, place)!)}</div>}
             {p.description && <p className="text-[15px] mt-2">{p.description}</p>}
           </a>
         </li>
@@ -187,11 +187,11 @@ const Blog: React.FC<{ place: Place }> = ({ place }) => {
   if (open) {
     return (
       <article>
-        <button onClick={() => setOpen(null)} className="flex items-center gap-1 text-muted text-[15px] mb-3"><ChevronLeft size={18} strokeWidth={1.5} />Blog</button>
+        <button onClick={() => setOpen(null)} className="flex items-center gap-1 text-muted text-[15px] mb-3 hover:text-ink"><ChevronLeft size={18} strokeWidth={1.5} />Blog</button>
         {open.image_url && <img src={open.image_url} alt="" className="w-full rounded-card mb-4 aspect-[16/9] object-cover" />}
-        <h2 className="font-serif text-[32px] leading-tight font-medium mb-2">{open.title}</h2>
+        <h2 className="font-serif text-[30px] leading-[1.15] t-display mb-2">{open.title}</h2>
         <p className="text-[13px] text-muted mb-5">{new Date(open.published_at).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-        <div className="text-[17px] leading-relaxed whitespace-pre-line">{open.body}</div>
+        <div className="text-[17px] leading-[1.6] whitespace-pre-line">{open.body}</div>
       </article>
     );
   }
@@ -201,10 +201,10 @@ const Blog: React.FC<{ place: Place }> = ({ place }) => {
     <ul className="space-y-3">
       {list.map(p => (
         <li key={p.id}>
-          <button onClick={() => { setOpen(p); track('post_open', { post: p.title }); }} className="w-full text-left bg-paper ring-1 ring-inset ring-sand rounded-card overflow-hidden">
-            {p.image_url && <img src={p.image_url} alt="" className="w-full aspect-[16/9] object-cover" />}
+          <button onClick={() => { setOpen(p); track('post_open', { post: p.title }); }} className="w-full text-left bg-paper border border-sand rounded-card overflow-hidden hover:bg-paper-hover hover:border-sand-strong active:scale-[0.99] transition duration-[120ms]">
+            {p.image_url && <img src={p.image_url} alt="" className="w-full aspect-[16/9] object-cover bg-blush" />}
             <div className="p-4">
-              <span className="font-serif text-[22px] font-semibold leading-tight block">{p.title}</span>
+              <span className="font-serif text-[20px] font-[550] leading-[1.2] block">{p.title}</span>
               {p.excerpt && <span className="text-[15px] text-muted block mt-1">{p.excerpt}</span>}
             </div>
           </button>
@@ -227,7 +227,7 @@ const Partners: React.FC<{ place: Place }> = ({ place }) => {
       {list.map(p => (
         <li key={p.id}>
           <a href={p.url} target="_blank" rel="noopener noreferrer sponsored" onClick={() => track('partner_click', { partner: p.name })}
-            className="flex gap-4 items-center bg-paper ring-1 ring-inset ring-sand rounded-card p-4">
+            className="flex gap-4 items-center bg-paper border border-sand rounded-card p-4 hover:bg-paper-hover hover:border-sand-strong active:scale-[0.99] transition duration-[120ms]">
             {p.image_url ? <img src={p.image_url} alt="" className="w-14 h-14 rounded-btn object-cover shrink-0" /> : <span className="w-14 h-14 rounded-btn bg-blush shrink-0" />}
             <div className="flex-1 min-w-0">
               <Pill className="mb-1">{p.label === 'partner' ? 'Partner' : 'Affiliate'}</Pill>
@@ -263,7 +263,7 @@ const SubmitCard: React.FC = () => {
   if (state === 'done') {
     return (
       <div className="text-center py-8">
-        <p className="font-serif text-[28px] mb-2">Thank you 😈</p>
+        <p className="font-serif t-display text-[28px] mb-2">Thank you <span className="text-ok">😈</span></p>
         <p className="text-muted mb-5">We check every card before it goes into the game.</p>
         <Btn onClick={() => setState('idle')}>Send another one</Btn>
       </div>
@@ -271,20 +271,19 @@ const SubmitCard: React.FC = () => {
   }
   return (
     <form onSubmit={send} className="space-y-3">
-      <h2 className="font-serif text-[28px] leading-tight font-medium">Send in your own card ✍️</h2>
+      <h2 className="font-serif text-[28px] leading-tight t-display">Send in your own card ✍️</h2>
       <Segmented value={type} onChange={setType} options={[{ value: 'truth', label: 'Truth' }, { value: 'dare', label: 'Dare' }]} />
       <div className="flex flex-wrap gap-2">
         {(['Sweet', 'Sexy', 'Spicy', 'WetnWild'] as const).map(l => (
-          <button type="button" key={l} onClick={() => setLevel(l)}
-            className={`px-3 py-1.5 rounded-full text-sm font-medium ring-1 ring-inset ${level === l ? 'bg-ink text-cream ring-ink' : 'bg-paper ring-sand'}`}>
+          <Chip key={l} active={level === l} onClick={() => setLevel(l)}>
             {l === 'WetnWild' ? 'Wet & Wild' : l}
-          </button>
+          </Chip>
         ))}
       </div>
       <textarea value={text} onChange={e => setText(e.target.value)} maxLength={300} rows={4} placeholder="Your question or dare… use [partner] for another player"
-        className="w-full p-3.5 rounded-field bg-paper ring-1 ring-inset ring-sand placeholder:text-muted outline-none focus:ring-ink" />
+        className="w-full p-3.5 rounded-field bg-paper border border-sand-strong placeholder:text-muted outline-none hover:border-muted focus:border-2 focus:border-focus" />
       <p className="text-[13px] text-muted">We check every card before it goes into the game 🫣 Don't include names or personal details.</p>
-      {state === 'error' && <p className="text-[13px] text-rouge">Something went wrong. Please try again later.</p>}
+      {state === 'error' && <p className="flex items-center gap-1 text-[13px] text-rouge-text"><CircleAlert size={14} />Something went wrong. Please try again later.</p>}
       <Btn variant="primary" full type="submit" disabled={text.trim().length < 10 || state === 'sending'}>Send in</Btn>
     </form>
   );
@@ -302,10 +301,9 @@ const Social: React.FC<{ place: Place; onPlace: (p: Place) => void }> = ({ place
         </div>
         <div className="flex gap-2 overflow-x-auto -mx-5 px-5 pb-1 mb-4 [scrollbar-width:none]">
           {SECTIONS.map(s => (
-            <button key={s.id} onClick={() => setSection(s.id)}
-              className={`shrink-0 px-3.5 py-1.5 rounded-full text-sm font-medium ring-1 ring-inset ${section === s.id ? 'bg-ink text-cream ring-ink' : 'bg-paper ring-sand'}`}>
+            <Chip key={s.id} active={section === s.id} onClick={() => setSection(s.id)}>
               {s.label}
-            </button>
+            </Chip>
           ))}
         </div>
         {section === 'agenda' && <Agenda place={place} />}

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ExternalLink, X } from 'lucide-react';
 import { supabase } from '../utils/supabase';
+import { SponsorCard, Wordmark } from './ui';
 import { track } from '../utils/analytics';
 
 interface FullscreenAdProps {
@@ -65,11 +66,11 @@ const FullscreenAd: React.FC<FullscreenAdProps> = ({ onComplete }) => {
         >
           {/* Voortgang: altijd de volle 10 seconden (afspraak met adverteerder) */}
           <div className="h-[3px] bg-sand">
-            <motion.div className="h-full bg-rouge" initial={{ width: '100%' }} animate={{ width: '0%' }} transition={{ duration: 10, ease: 'linear' }} />
+            <motion.div className="h-full bg-rouge-display" initial={{ width: '100%' }} animate={{ width: '0%' }} transition={{ duration: 10, ease: 'linear' }} />
           </div>
           <div className="flex items-center justify-between px-5 h-14">
-            <span className="font-serif font-semibold text-2xl">Lick <i className="text-rouge font-medium">or</i> Lie</span>
-            <span className="flex items-center gap-1.5 text-[13px] font-semibold text-muted tabular-nums">{timeLeft}s <X size={18} strokeWidth={1.5} className="opacity-40" /></span>
+            <Wordmark className="text-[22px]" />
+            <span className="flex items-center gap-1.5 text-[13px] font-semibold text-muted tnum">{timeLeft}s <X size={18} strokeWidth={1.5} className="opacity-40" /></span>
           </div>
           <div className="flex-1 flex items-center justify-center p-5">
             {adData && (
@@ -78,20 +79,22 @@ const FullscreenAd: React.FC<FullscreenAdProps> = ({ onComplete }) => {
                 target="_blank"
                 rel="noopener noreferrer sponsored"
                 onClick={() => track('sponsor_click', { placement: 'fullscreen', sponsor: String(adData.title ?? '') })}
-                className="block w-full max-w-md bg-paper rounded-card shadow-card overflow-hidden"
+                className="block w-full max-w-md rounded-card shadow-card"
               >
-                <div className="relative aspect-[16/10] bg-blush">
+                <SponsorCard>
+                <div className="relative aspect-[16/10] bg-sponsor-line">
                   {adData.image && <img src={adData.image} alt="" className="w-full h-full object-cover" />}
                   {adData.discount && <span className="absolute top-3 right-3 bg-rouge text-rouge-ink text-[13px] font-semibold px-2.5 py-1 rounded-full">{adData.discount}</span>}
                 </div>
                 <div className="p-5">
-                  <span className="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blush mb-2">Partner</span>
+                  <span className="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-sponsor-line text-sponsor-text mb-2">Partner</span>
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-serif text-[26px] font-semibold leading-tight">{adData.title}</h3>
-                    <ExternalLink size={18} strokeWidth={1.5} className="text-muted mt-1 shrink-0" />
+                    <h3 className="font-serif text-[26px] font-[550] leading-tight">{adData.title}</h3>
+                    <ExternalLink size={18} strokeWidth={1.5} className="text-sponsor-muted mt-1 shrink-0" />
                   </div>
-                  {adData.description && <p className="text-muted mt-1">{adData.description}</p>}
+                  {adData.description && <p className="text-sponsor-muted mt-1">{adData.description}</p>}
                 </div>
+                </SponsorCard>
               </a>
             )}
           </div>

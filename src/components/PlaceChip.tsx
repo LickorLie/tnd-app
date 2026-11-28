@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { MapPin, LocateFixed } from 'lucide-react';
 import { CITIES, COUNTRIES, Place, countryName } from '../utils/geo';
+import { CircleAlert } from 'lucide-react';
 import { Btn, Sheet } from './ui';
 
 /* 📍 Leiden · 50 km   of   📍 NL · Noord-Holland — tik om te kiezen.
@@ -45,21 +46,21 @@ const PlaceChip: React.FC<{ place: Place; onChange: (p: Place) => void }> = ({ p
   return (
     <>
       <button onClick={() => { setDraft(place); setLocError(''); setOpen(true); }}
-        className="shrink-0 flex items-center gap-1 text-[13px] font-semibold px-3 py-1.5 rounded-full bg-paper ring-1 ring-inset ring-sand mt-2">
+        className="shrink-0 flex items-center gap-1 text-[13px] font-semibold px-3 py-1.5 rounded-full bg-paper border border-sand-strong hover:bg-paper-hover transition mt-2">
         <MapPin size={14} strokeWidth={1.5} />{label}
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Where are you? 📍">
         <p className="text-muted text-[15px] mb-3">We use this only to show what's near you. It stays on this device.</p>
 
         <button onClick={useMyLocation} disabled={locating}
-          className="w-full h-12 mb-3 rounded-btn ring-1 ring-inset ring-sand flex items-center justify-center gap-2 font-semibold">
+          className="w-full h-12 mb-3 rounded-btn bg-paper border border-sand-strong hover:bg-paper-hover flex items-center justify-center gap-2 font-semibold disabled:opacity-40">
           <LocateFixed size={18} strokeWidth={1.5} />{locating ? 'Finding you…' : draft.city === 'Near me' ? 'Using your location ✓' : 'Use my location'}
         </button>
-        {locError && <p className="text-[13px] text-rouge mb-3">{locError}</p>}
+        {locError && <p className="flex items-center gap-1 text-[13px] text-rouge-text mb-3"><CircleAlert size={14} />{locError}</p>}
 
         <label className="block text-[13px] font-semibold mb-1">Or pick a town</label>
         <select value={draft.city && draft.city !== 'Near me' ? draft.city : ''} onChange={e => pickCity(e.target.value)}
-          className="w-full h-12 px-3 rounded-field bg-paper ring-1 ring-inset ring-sand mb-3">
+          className="w-full h-12 px-3 rounded-field bg-paper border border-sand-strong hover:border-muted focus:border-2 focus:border-focus outline-none mb-3">
           <option value="">No town (show by region)</option>
           {COUNTRIES.filter(c => cities.some(x => x.country === c.code)).map(c => (
             <optgroup key={c.code} label={c.name}>
@@ -74,7 +75,7 @@ const PlaceChip: React.FC<{ place: Place; onChange: (p: Place) => void }> = ({ p
             <div className="grid grid-cols-4 gap-2 mb-4">
               {RADII.map(r => (
                 <button key={r} onClick={() => setDraft(d => ({ ...d, radius: r }))}
-                  className={`h-11 rounded-btn text-[14px] font-semibold ring-1 ring-inset ${ (draft.radius ?? 50) === r ? 'bg-ink text-cream ring-ink' : 'ring-sand'}`}>
+                  aria-pressed={(draft.radius ?? 50) === r} className={`h-11 rounded-btn text-[14px] font-semibold border transition active:scale-[0.98] ${ (draft.radius ?? 50) === r ? 'bg-ink text-cream border-ink' : 'bg-paper border-sand-strong hover:bg-paper-hover'}`}>
                   {r ? `${r} km` : 'All'}
                 </button>
               ))}
@@ -84,7 +85,7 @@ const PlaceChip: React.FC<{ place: Place; onChange: (p: Place) => void }> = ({ p
           <>
             <label className="block text-[13px] font-semibold mb-1">Country</label>
             <select value={draft.country} onChange={e => setDraft({ country: e.target.value, region: '' })}
-              className="w-full h-12 px-3 rounded-field bg-paper ring-1 ring-inset ring-sand mb-3">
+              className="w-full h-12 px-3 rounded-field bg-paper border border-sand-strong hover:border-muted focus:border-2 focus:border-focus outline-none mb-3">
               <option value="">All countries</option>
               {COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
               {draft.country && !COUNTRIES.some(c => c.code === draft.country) && <option value={draft.country}>{countryName(draft.country)}</option>}
@@ -93,7 +94,7 @@ const PlaceChip: React.FC<{ place: Place; onChange: (p: Place) => void }> = ({ p
               <>
                 <label className="block text-[13px] font-semibold mb-1">Region</label>
                 <select value={draft.region} onChange={e => setDraft({ ...draft, region: e.target.value })}
-                  className="w-full h-12 px-3 rounded-field bg-paper ring-1 ring-inset ring-sand mb-3">
+                  className="w-full h-12 px-3 rounded-field bg-paper border border-sand-strong hover:border-muted focus:border-2 focus:border-focus outline-none mb-3">
                   <option value="">Whole country</option>
                   {regions.map(r => <option key={r}>{r}</option>)}
                 </select>

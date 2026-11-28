@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { Toggle } from './ui';
 
-/* Subtiele cookiebalk onderin (brandbook: Chic & minimal).
+/* Subtiele cookiebalk onderin (stijl Nightfire & Silk).
    Keuze staat in localStorage 'cookie_consent' = 'all' | 'necessary'.
    Google Analytics staat standaard op 'denied' (Consent Mode v2, zie index.html). */
 
@@ -42,11 +43,11 @@ const CookieBanner: React.FC = () => {
           role="dialog"
           aria-label="Cookie settings"
         >
-          <div className="mx-auto max-w-xl mb-2 bg-paper rounded-card shadow-card ring-1 ring-inset ring-sand p-4">
+          <div className="mx-auto max-w-xl mb-2 bg-paper rounded-card shadow-card border border-sand p-4">
             <p className="text-[15px] leading-snug">
               We use cookies to improve the game 🍪{' '}
               {!settings && (
-                <button onClick={() => setSettings(true)} className="text-muted underline underline-offset-4 text-[13px]">
+                <button onClick={() => setSettings(true)} className="text-muted underline underline-offset-4 text-[13px] hover:text-ink">
                   Settings
                 </button>
               )}
@@ -58,30 +59,23 @@ const CookieBanner: React.FC = () => {
                   <span><b className="font-semibold">Necessary</b> <span className="text-muted">· always on</span></span>
                   <span className="text-muted text-[13px]">On</span>
                 </div>
-                <label className="flex items-center justify-between gap-3 cursor-pointer">
+                <div className="flex items-center justify-between gap-3">
                   <span><b className="font-semibold">Statistics</b> <span className="text-muted">· anonymous, Google Analytics</span></span>
-                  <input
-                    type="checkbox"
-                    checked={stats}
-                    onChange={e => setStats(e.target.checked)}
-                    className="h-5 w-9 appearance-none rounded-full bg-sand checked:bg-rouge relative transition
-                               before:content-[''] before:absolute before:top-0.5 before:left-0.5 before:h-4 before:w-4 before:rounded-full before:bg-paper before:transition
-                               checked:before:translate-x-4"
-                  />
-                </label>
+                  <Toggle checked={stats} onChange={setStats} label="Statistics cookies" />
+                </div>
               </div>
             )}
 
             <div className="mt-3 grid grid-cols-2 gap-2">
               {settings ? (
                 <>
-                  <button onClick={() => choose('necessary')} className="h-11 rounded-btn ring-1 ring-inset ring-sand font-semibold text-[15px]">Only necessary</button>
-                  <button onClick={() => choose(stats ? 'all' : 'necessary')} className="h-11 rounded-btn bg-ink text-cream font-semibold text-[15px]">Save</button>
+                  <button onClick={() => choose('necessary')} className="h-11 rounded-btn border border-sand-strong bg-paper hover:bg-paper-hover font-semibold text-[15px] transition active:scale-[0.98]">Only necessary</button>
+                  <button onClick={() => choose(stats ? 'all' : 'necessary')} className="h-11 rounded-btn bg-ink text-cream font-semibold text-[15px] transition active:scale-[0.98]">Save</button>
                 </>
               ) : (
                 <>
-                  <button onClick={() => choose('necessary')} className="h-11 rounded-btn ring-1 ring-inset ring-sand font-semibold text-[15px]">Only necessary</button>
-                  <button onClick={() => choose('all')} className="h-11 rounded-btn ring-1 ring-inset ring-sand font-semibold text-[15px]">Accept</button>
+                  <button onClick={() => choose('necessary')} className="h-11 rounded-btn border border-sand-strong bg-paper hover:bg-paper-hover font-semibold text-[15px] transition active:scale-[0.98]">Only necessary</button>
+                  <button onClick={() => choose('all')} className="h-11 rounded-btn border border-sand-strong bg-paper hover:bg-paper-hover font-semibold text-[15px] transition active:scale-[0.98]">Accept</button>
                 </>
               )}
             </div>

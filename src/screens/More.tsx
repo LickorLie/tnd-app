@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
-import { ChevronRight, ChevronLeft, Mail, BookOpen, ShieldCheck, Lock } from 'lucide-react';
+import { ChevronRight, ChevronLeft, Mail, BookOpen, ShieldCheck, Lock, Palette, CircleAlert } from 'lucide-react';
+import { getLookPref, setLookPref, LookPref } from '../utils/theme';
 import { supabase } from '../utils/supabase';
 import { track } from '../utils/analytics';
 import { Btn, ScreenTitle, Segmented } from '../components/ui';
 
-type Page = 'menu' | 'contact' | 'rules' | 'adults' | 'privacy';
+type Page = 'menu' | 'contact' | 'rules' | 'adults' | 'privacy' | 'look';
 
 const Contact: React.FC = () => {
   const [form, setForm] = useState({ name: '', email: '', message: '', type: 'idea' });
   const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
-  const field = 'w-full h-12 px-3.5 rounded-field bg-paper ring-1 ring-inset ring-sand outline-none focus:ring-ink';
+  const field = 'w-full h-12 px-3.5 rounded-field bg-paper border border-sand-strong placeholder:text-muted outline-none hover:border-muted focus:border-2 focus:border-focus';
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -21,7 +22,7 @@ const Contact: React.FC = () => {
     setForm({ name: '', email: '', message: '', type: 'idea' });
   };
 
-  if (state === 'done') return <p className="py-8 text-center font-serif text-[24px]">Thank you! We'll get back to you soon 💌</p>;
+  if (state === 'done') return <p className="py-8 text-center font-serif t-display text-[24px]">Thank you! We'll get back to you soon 💌</p>;
   return (
     <form onSubmit={submit} className="space-y-3">
       <Segmented value={form.type} onChange={v => setForm({ ...form, type: v })}
@@ -29,7 +30,7 @@ const Contact: React.FC = () => {
       <input required placeholder="Name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className={field} />
       <input required type="email" placeholder="Email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className={field} />
       <textarea required rows={5} placeholder="Your message" value={form.message} onChange={e => setForm({ ...form, message: e.target.value })} className={`${field} h-auto py-3`} />
-      {state === 'error' && <p className="text-[13px] text-rouge">Something went wrong. Please try again later.</p>}
+      {state === 'error' && <p className="flex items-center gap-1 text-[13px] text-rouge-text"><CircleAlert size={14} />Something went wrong. Please try again later.</p>}
       <Btn variant="primary" full type="submit" disabled={state === 'sending'}>Send</Btn>
     </form>
   );
@@ -46,7 +47,7 @@ const Rules: React.FC = () => (
       ['Levels', 'Sweet 🍒 → Sexy 🍑 → Spicy 🥵 → Wet & Wild 💦. The game gets bolder as you play.'],
       ['Consent', 'Only if you both want to. Anyone can stop at any time. Agree on a safeword before you start.'],
     ].map(([t, d]) => (
-      <div key={t} className="border-b border-sand pb-3"><h3 className="font-serif text-[22px] font-semibold">{t}</h3><p className="text-muted">{d}</p></div>
+      <div key={t} className="border-b border-sand pb-3"><h3 className="font-serif text-[22px] t-display">{t}</h3><p className="text-muted">{d}</p></div>
     ))}
   </div>
 );
@@ -66,6 +67,34 @@ const Privacy: React.FC = () => (
   </div>
 );
 
+/* Look: Nightfire (standaard), Silk of Auto */
+const SWATCH: Record<'nightfire' | 'silk', [string, string, string]> = {
+  nightfire: ['#130A10', '#2A0F1F', '#E11D48'],
+  silk: ['#FBF4EC', '#FDFBF7', '#C43D5C'],
+};
+const Swatch: React.FC<{ t: 'nightfire' | 'silk' }> = ({ t }) => {
+  const [bg, card, acc] = SWATCH[t];
+  return (
+    <span className="block w-24 h-16 rounded-btn border border-sand p-2" style={{ background: bg }}>
+      <span className="block h-full rounded-[6px] p-1.5" style={{ background: card }}><span className="block w-6 h-1.5 rounded-full" style={{ background: acc }} /></span>
+    </span>
+  );
+};
+const Look: React.FC = () => {
+  const [pref, setPref] = useState<LookPref>(getLookPref());
+  const pick = (p: LookPref) => { setPref(p); setLookPref(p); };
+  return (
+    <div className="space-y-4">
+      <Segmented value={pref} onChange={pick} options={[{ value: 'nightfire', label: 'Nightfire' }, { value: 'silk', label: 'Silk' }, { value: 'auto', label: 'Auto' }]} />
+      <div className="flex gap-3">
+        <div className="text-center text-[13px] text-muted space-y-1"><Swatch t="nightfire" /><span>Nightfire</span></div>
+        <div className="text-center text-[13px] text-muted space-y-1"><Swatch t="silk" /><span>Silk</span></div>
+      </div>
+      <p className="text-[15px] text-muted">Nightfire is the default. Auto follows your device.</p>
+    </div>
+  );
+};
+
 const More: React.FC = () => {
   const [page, setPage] = useState<Page>('menu');
   const items: { id: Page; label: string; Icon: React.FC<{ size?: number; strokeWidth?: number }> }[] = [
@@ -73,6 +102,7 @@ const More: React.FC = () => {
     { id: 'rules', label: 'Game rules', Icon: BookOpen },
     { id: 'adults', label: '18+ only', Icon: ShieldCheck },
     { id: 'privacy', label: 'Privacy', Icon: Lock },
+    { id: 'look', label: 'Look', Icon: Palette },
   ];
   const title = items.find(i => i.id === page)?.label;
   return (
@@ -81,10 +111,10 @@ const More: React.FC = () => {
         {page === 'menu' ? (
           <>
             <ScreenTitle>More</ScreenTitle>
-            <ul className="bg-paper ring-1 ring-inset ring-sand rounded-card divide-y divide-sand overflow-hidden">
+            <ul className="bg-paper border border-sand rounded-card divide-y divide-sand overflow-hidden">
               {items.map(({ id, label, Icon }) => (
                 <li key={id}>
-                  <button onClick={() => setPage(id)} className="w-full flex items-center gap-3 px-4 h-14 text-left">
+                  <button onClick={() => setPage(id)} className="w-full flex items-center gap-3 px-4 h-14 text-left hover:bg-paper-hover transition duration-[120ms]">
                     <Icon size={20} strokeWidth={1.5} /><span className="flex-1 font-medium">{label}</span><ChevronRight size={18} strokeWidth={1.5} className="text-muted" />
                   </button>
                 </li>
@@ -94,12 +124,13 @@ const More: React.FC = () => {
           </>
         ) : (
           <>
-            <button onClick={() => setPage('menu')} className="flex items-center gap-1 text-muted text-[15px] mb-2"><ChevronLeft size={18} strokeWidth={1.5} />More</button>
+            <button onClick={() => setPage('menu')} className="flex items-center gap-1 text-muted text-[15px] mb-2 hover:text-ink"><ChevronLeft size={18} strokeWidth={1.5} />More</button>
             <ScreenTitle>{title}</ScreenTitle>
             {page === 'contact' && <Contact />}
             {page === 'rules' && <Rules />}
             {page === 'adults' && <Adults />}
             {page === 'privacy' && <Privacy />}
+            {page === 'look' && <Look />}
           </>
         )}
       </div>
