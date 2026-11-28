@@ -119,7 +119,7 @@ const GameScreen: React.FC<Props> = ({
         <Btn className="flex-1" disabled={current.jokersLeft === 0} onClick={() => setSheet('joker')}>
           <Shield size={18} strokeWidth={1.5} /> Joker <span className="text-muted font-medium">{current.jokersLeft}</span>
         </Btn>
-        <Btn variant="primary" className="flex-[1.4]" onClick={onNext}>
+        <Btn variant="primary" className="flex-[1.4]" onClick={onNext} disabled={hasTimer && !timerStarted} aria-label={hasTimer && !timerStarted ? "Start the timer first" : undefined}>
           {hasTimer && timerStarted ? 'Done ✓' : 'Next ›'}
         </Btn>
       </motion.div>
