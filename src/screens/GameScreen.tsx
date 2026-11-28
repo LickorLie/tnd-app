@@ -91,9 +91,16 @@ const GameScreen: React.FC<Props> = ({
             {parts.map((p, i) => (typeof p === 'string' ? <span key={i}>{p}</span> : <span key={i} className="text-rouge-display">{p.name}</span>))}
           </motion.p>
           {hasTimer && !timerStarted && (
-            <button onClick={onStartTimer} className="relative self-start flex items-center gap-2 h-11 px-4 rounded-full bg-blush text-ink font-semibold text-[15px] transition active:scale-[0.98]">
-              <Timer size={18} strokeWidth={1.5} /> Start {Math.floor(total / 60)}:{String(total % 60).padStart(2, '0')} timer
-            </button>
+            <div className="relative self-start flex flex-col items-start gap-1.5">
+              {/* Lichtstraal draait rond de knop tot de timer start */}
+              <button onClick={onStartTimer} className="beam relative rounded-full p-[2px] overflow-hidden transition active:scale-[0.98]">
+                <span aria-hidden="true" className="beam-ray" />
+                <span className="relative flex items-center gap-2 h-11 px-4 rounded-full bg-blush text-ink font-semibold text-[15px]">
+                  <Timer size={18} strokeWidth={1.5} className="text-rouge-display" /> Start {Math.floor(total / 60)}:{String(total % 60).padStart(2, '0')} timer
+                </span>
+              </button>
+              <span className="text-[13px] text-muted pl-1">Tap when you're ready 😈</span>
+            </div>
           )}
           {hasTimer && timerStarted && (
             <div className="absolute inset-x-0 bottom-0 h-[3px] bg-sand"><div className="h-full bg-rouge-display transition-all duration-1000 ease-linear" style={{ width: `${(countdown / total) * 100}%` }} /></div>

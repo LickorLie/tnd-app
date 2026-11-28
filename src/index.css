@@ -60,6 +60,13 @@ input, textarea, select { font-size: 16px; } /* voorkomt inzoomen op iOS */
 .bg-sheen { background-image: var(--bg-sheen); }
 .toast { background: var(--surface-raised); color: var(--text); border: 1px solid var(--line-strong); }
 :root[data-theme="silk"] .toast { background: var(--text); color: var(--bg); border-color: transparent; }
+/* Timerknop: één lichtstraal die rustig rond de rand draait */
+.beam { background: var(--line); box-shadow: 0 0 18px -6px var(--accent-display); }
+.beam-ray { position: absolute; left: 50%; top: 50%; width: 300%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  background: conic-gradient(from 0deg, transparent 0 68%, var(--accent-display) 96%, transparent 100%);
+  animation: beam-orbit 3.5s cubic-bezier(.45,.05,.55,.95) infinite; }
+@keyframes beam-orbit { to { transform: translate(-50%, -50%) rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .beam-ray { display: none; } .beam { background: var(--accent-display); } }
 .tab-glow { box-shadow: 0 0 8px var(--accent-display); }
 :root[data-theme="silk"] .toast { background: var(--surface-raised); color: var(--text); border: 1px solid var(--line-strong); }
 :root[data-theme="silk"] .toast { background: var(--text); color: var(--bg); border-color: transparent; }
