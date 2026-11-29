@@ -37,44 +37,92 @@ const Empty: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 /* ---------- Agenda ---------- */
-type EventRow = { id: string; title: string; starts_at: string; city: string | null; country: string | null; region: string | null; venue: string | null; category: string | null; url: string | null; featured: boolean; lat: number | null; lng: number | null };
+type EventRow = { id: string; title: string; starts_at: string; city: string | null; country: string | null; region: string | null; venue: string | null; category: string | null; url: string | null; featured: boolean; lat: number | null; lng: number | null; spice_level?: number | null; description?: string | null };
+
+/* Spice-schaal: hoe centraal "play" staat op een feest */
+const SPICE: Record<1 | 2 | 3, { label: string; text: string }> = {
+  1: { label: 'Flirty', text: 'Sexy outfits, dancing and flirting. No playroom.' },
+  2: { label: 'Playful', text: 'Party first. A playroom is there if you want it.' },
+  3: { label: 'Wild', text: 'Play is the main event. Playrooms are central.' },
+};
+const chillies = (n: number) => '🌶️'.repeat(n);
+const spiceOf = (e: EventRow): 1 | 2 | 3 | null => (e.spice_level === 1 || e.spice_level === 2 || e.spice_level === 3 ? e.spice_level : null);
+
+const SpiceInfo: React.FC = () => (
+  <details className="mb-3 rounded-field bg-paper-hover px-3 py-2 text-[13px]">
+    <summary className="cursor-pointer font-semibold">What do the 🌶️ mean?</summary>
+    <ul className="mt-2 space-y-1">
+      {([1, 2, 3] as const).map(n => (
+        <li key={n}><span className="inline-block w-14">{chillies(n)}</span><b>{SPICE[n].label}</b> · <span className="text-muted">{SPICE[n].text}</span></li>
+      ))}
+    </ul>
+    <p className="mt-2 text-muted">Our own estimate. Always check the organiser's site for the house rules.</p>
+  </details>
+);
 
 const Agenda: React.FC<{ place: Place }> = ({ place }) => {
   const rows = useRows<EventRow>('events', q => q.eq('active', true).gte('starts_at', new Date(Date.now() - 864e5).toISOString()).order('starts_at'));
+  const [spice, setSpice] = useState<0 | 1 | 2 | 3>(0);
   if (!rows) return <Empty>Loading…</Empty>;
-  const list = rows.filter(r => matchesPlace(r, place));
-  if (!list.length) return <Empty>{place.lat != null ? 'Nothing within this distance yet. Try a bigger radius 📍' : 'No events in your region yet. Check back soon 📅'}</Empty>;
+  const inPlace = rows.filter(r => matchesPlace(r, place));
+  const hasSpice = inPlace.some(r => spiceOf(r) !== null);
+  const list = spice ? inPlace.filter(r => spiceOf(r) === spice) : inPlace;
   const near = place.lat != null;
+  const pick = (n: 0 | 1 | 2 | 3) => { setSpice(n); track('agenda_spice_filter', { level: n }); };
   return (
-    <ul className="divide-y divide-sand">
-      {list.map(e => {
-        const km = itemDistance(e, place);
-        const d = new Date(e.starts_at);
-        return (
-          <li key={e.id}>
-            <a
-              href={e.url || undefined}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => track('event_click', { event: e.title })}
-              className="flex gap-4 py-3.5 -mx-2 px-2 rounded-field hover:bg-paper-hover transition duration-[120ms]"
-            >
-              <div className="w-12 text-center font-serif leading-none shrink-0">
-                <small className="block text-[11px] uppercase text-muted font-sans mb-0.5">{d.toLocaleDateString('en', { weekday: 'short' })}</small>
-                <b className="block text-[26px] text-rouge-display font-[550] tnum">{d.getDate()}</b>
-                <small className="text-[11px] uppercase text-muted font-sans">{d.toLocaleDateString('en', { month: 'short' })}</small>
-              </div>
-              <div className="flex-1">
-                <div className="font-semibold text-[16px]">{e.title} {e.featured && <Pill className="ml-1">Featured</Pill>}</div>
-                <div className="text-[13px] text-muted">{[e.venue, e.city, !near && e.region, e.category].filter(Boolean).join(' · ')}</div>
-                {km !== null && <div className="text-[13px] font-semibold text-rouge-text mt-0.5">{formatTrip(km)}</div>}
-              </div>
-              {e.url && <ExternalLink size={16} strokeWidth={1.5} className="text-muted mt-1" />}
-            </a>
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      {hasSpice && (
+        <>
+          <div className="flex flex-wrap gap-2 mb-2">
+            <Chip active={spice === 0} onClick={() => pick(0)}>All</Chip>
+            {([1, 2, 3] as const).map(n => (
+              <Chip key={n} active={spice === n} onClick={() => pick(n)}>{chillies(n)} {SPICE[n].label}</Chip>
+            ))}
+          </div>
+          <SpiceInfo />
+        </>
+      )}
+      {!list.length ? (
+        <Empty>{spice ? 'No parties at this spice level here yet 🌶️' : near ? 'Nothing within this distance yet. Try a bigger radius 📍' : 'No events in your region yet. Check back soon 📅'}</Empty>
+      ) : (
+        <ul className="divide-y divide-sand">
+          {list.map(e => {
+            const km = itemDistance(e, place);
+            const d = new Date(e.starts_at);
+            const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+            const lvl = spiceOf(e);
+            return (
+              <li key={e.id}>
+                <a
+                  href={e.url || undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => track('event_click', { event: e.title, spice_level: lvl ?? 0 })}
+                  className="flex gap-4 py-3.5 -mx-2 px-2 rounded-field hover:bg-paper-hover transition duration-[120ms]"
+                >
+                  <div className="w-12 text-center font-serif leading-none shrink-0">
+                    <small className="block text-[11px] uppercase text-muted font-sans mb-0.5">{d.toLocaleDateString('en', { weekday: 'short' })}</small>
+                    <b className="block text-[26px] text-rouge-display font-[550] tnum">{d.getDate()}</b>
+                    <small className="text-[11px] uppercase text-muted font-sans">{d.toLocaleDateString('en', { month: 'short' })}</small>
+                  </div>
+                  <div className="flex-1">
+                    <div className="font-semibold text-[16px]">{e.title} {e.featured && <Pill className="ml-1">Featured</Pill>}</div>
+                    <div className="text-[13px] text-muted">
+                      <span className="tnum">{time}</span>
+                      {lvl && <span title={`${SPICE[lvl].label}: ${SPICE[lvl].text}`}> · {chillies(lvl)} {SPICE[lvl].label}</span>}
+                    </div>
+                    <div className="text-[13px] text-muted">{[e.venue, e.city, !near && e.region, e.category].filter(Boolean).join(' · ')}</div>
+                    {e.description && <div className="text-[13px] mt-0.5">{e.description}</div>}
+                    {km !== null && <div className="text-[13px] font-semibold text-rouge-text mt-0.5">{formatTrip(km)}</div>}
+                  </div>
+                  {e.url && <ExternalLink size={16} strokeWidth={1.5} className="text-muted mt-1" />}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
   );
 };
 
