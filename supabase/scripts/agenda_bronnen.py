@@ -56,6 +56,7 @@ E_=[ # venue, title, start local
 ("Sauna Javali","Mixed day","2026-11-28 12:00","https://www.saunajavali.nl/event/zaterdag-28-november-2026-gemengde-dag/"),
 ("Sauna Javali","The Lingerie Unwrap Party","2026-12-04 17:00","https://www.saunajavali.nl/event/vrijdag-4-december-2026-the-lingerie-unwrap-party-sauna-javali/"),
 ("Sauna Javali","Saturday","2026-12-05 12:00","https://www.saunajavali.nl/event/zaterdag-05-december-2026/"),
+("Club Paradise","Kinky Jungle IV","2027-03-13 20:00","https://kinkyjungle.nl/"),
 ("Club Paradise","After Three","2026-11-27 21:00","https://club-paradise.nl/events/after-three-12/"),
 ("Club Paradise","Neon Legends","2026-11-28 21:00","https://club-paradise.nl/events/neon-legends/"),
 ("Club Paradise","Ibiza Feel the Vibe","2026-11-29 15:00","https://club-paradise.nl/events/ibiza-feel-the-vibe/"),
@@ -102,17 +103,27 @@ alter table public.events add column if not exists source text;
 alter table public.places add column if not exists lat double precision;
 alter table public.places add column if not exists lng double precision;
 alter table public.places add column if not exists source text;
+alter table public.events add column if not exists spice_level smallint check (spice_level between 1 and 3);
 
 delete from public.events where source = 'bron';
 delete from public.places where source = 'bron';
 """]
 out.append("insert into public.places (name, city, country, region, category, url, description, lat, lng, source) values")
 out.append(",\n".join(f"({q(n)}, {q(c)}, {q(co)}, {q(r)}, {q(cat)}, {q(u)}, {q(d)}, {q(la)}, {q(ln)}, 'bron')" for n,c,co,r,cat,u,la,ln,d in P)+";\n")
-out.append("insert into public.events (title, starts_at, venue, city, country, region, category, url, lat, lng, source) values")
+# Spice level (akkoord eigenaar 29 nov 2026): 1 Flirty (geen playroom) · 2 Playful (playroom optioneel) · 3 Wild (play centraal)
+SPICE_VENUE={"Club Paradise":3,"Fun4Two":3,"Club Eroxx":3,"Bornedries":3,"Big Little Secrets":3,
+ "Euphoria":2,"Caviar de la Nuit":2,"Wasteland":2,"Crazyland":2,"Kinky On The Beach":2,"Sauna Javali":2,
+ "Stiletto-Club":2,"Madame Homard":2,"Be Privileged":2,"XOTIQ":2,"Striptopia":1}
+def spice(v,t):
+    if t.startswith("Kinky Jungle"): return 2
+    if v=="Euphoria" and t.startswith("Dark & Naked"): return 3
+    if v=="Club Eroxx" and t.startswith("Topless Sunday"): return 2
+    return SPICE_VENUE.get(v,2)  # onbekend: 2, melden ter controle
+out.append("insert into public.events (title, starts_at, venue, city, country, region, category, url, lat, lng, source, spice_level) values")
 rows=[]
 for v,t,s,u in sorted(E_,key=lambda x:x[2]):
     n,c,co,r,cat,_,la,ln,_ = V[v]
-    rows.append(f"({q(t)}, '{s}:00+01', {q(n)}, {q(c)}, {q(co)}, {q(r)}, {q(cat)}, {q(u)}, {q(la)}, {q(ln)}, 'bron')")
+    rows.append(f"({q(t)}, '{s}:00+01', {q(n)}, {q(c)}, {q(co)}, {q(r)}, {q(cat)}, {q(u)}, {q(la)}, {q(ln)}, 'bron', {spice(v,t)})")
 out.append(",\n".join(rows)+";\n\ncommit;\n")
 open('supabase/2026-11-23_agenda_bronnen.sql','w').write("\n".join(out))
 print(len(P),"places",len(E_),"events")
