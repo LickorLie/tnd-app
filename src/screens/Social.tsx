@@ -60,6 +60,19 @@ const SpiceInfo: React.FC = () => (
   </details>
 );
 
+/* Dichtstbijzijnde stad met feesten (als er in de buurt niets is) */
+function nearestParty(rows: EventRow[], place: Place): { city: string; km: number | null } | null {
+  const withCity = rows.filter(r => r.city);
+  if (!withCity.length) return null;
+  if (place.lat != null && place.lng != null) {
+    let best: { city: string; km: number } | null = null;
+    for (const r of withCity) { const km = itemDistance(r, place); if (km != null && (!best || km < best.km)) best = { city: r.city as string, km }; }
+    return best;
+  }
+  const same = withCity.find(r => r.country === place.country) || withCity[0];
+  return { city: same.city as string, km: null };
+}
+
 const Agenda: React.FC<{ place: Place }> = ({ place }) => {
   const rows = useRows<EventRow>('events', q => q.eq('active', true).gte('starts_at', new Date(Date.now() - 864e5).toISOString()).order('starts_at'));
   const [spice, setSpice] = useState<0 | 1 | 2 | 3>(0);
@@ -83,7 +96,13 @@ const Agenda: React.FC<{ place: Place }> = ({ place }) => {
         </>
       )}
       {!list.length ? (
-        <Empty>{spice ? 'No parties at this spice level here yet 🌶️' : near ? 'Nothing within this distance yet. Try a bigger radius 📍' : 'No events in your region yet. Check back soon 📅'}</Empty>
+        <>
+          <Empty>{spice ? 'No parties at this spice level here yet 🌶️' : near ? 'No parties near you yet. Try a bigger radius 📍' : 'No parties in your region yet. Check back soon 📅'}</Empty>
+          {!spice && (() => {
+            const n = nearestParty(rows, place);
+            return n ? <p className="text-center text-[14px] -mt-4 pb-6">Nearest parties: <b>{n.city}</b>{n.km != null && ` · ${formatTrip(n.km)}`}</p> : null;
+          })()}
+        </>
       ) : (
         <ul className="divide-y divide-sand">
           {list.map(e => {
