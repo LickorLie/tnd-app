@@ -33,7 +33,9 @@ const Deals: React.FC<{ place: Place; onPlace: (p: Place) => void }> = ({ place,
                 className="block h-full rounded-card active:scale-[0.99] transition duration-[120ms]">
                 <SponsorCard className="h-full">
                 <div className="relative aspect-[16/9] bg-sponsor-line">
-                  {d.image && <img src={d.image} alt="" className="w-full h-full object-cover" />}
+                  {d.image && (/logo/i.test(d.image)
+                    ? <div className="w-full h-full bg-white flex items-center justify-center p-8"><img src={d.image} alt="" className="max-w-full max-h-full object-contain" /></div>
+                    : <img src={d.image} alt="" className="w-full h-full object-cover" />)}
                   {d.discount && <span className="absolute top-3 right-3 bg-rouge text-rouge-ink text-[13px] font-semibold px-2.5 py-1 rounded-full">{d.discount}</span>}
                 </div>
                 <div className="p-4">
