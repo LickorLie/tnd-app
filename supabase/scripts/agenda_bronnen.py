@@ -103,6 +103,7 @@ alter table public.events add column if not exists source text;
 alter table public.places add column if not exists lat double precision;
 alter table public.places add column if not exists lng double precision;
 alter table public.places add column if not exists source text;
+alter table public.events add column if not exists description text;
 alter table public.events add column if not exists spice_level smallint check (spice_level between 1 and 3);
 
 delete from public.events where source = 'bron';
@@ -114,16 +115,29 @@ out.append(",\n".join(f"({q(n)}, {q(c)}, {q(co)}, {q(r)}, {q(cat)}, {q(u)}, {q(d
 SPICE_VENUE={"Club Paradise":3,"Fun4Two":3,"Club Eroxx":3,"Bornedries":3,"Big Little Secrets":3,
  "Euphoria":2,"Caviar de la Nuit":2,"Wasteland":2,"Crazyland":2,"Kinky On The Beach":2,"Sauna Javali":2,
  "Stiletto-Club":2,"Madame Homard":2,"Be Privileged":2,"XOTIQ":2,"Striptopia":1}
+# Korte info per locatie (feiten van de eigen site, 29 nov 2026; leeg = onbekend)
+INFO={
+ "Fun4Two":"Couples & single ladies (some nights single men). Lingerie for her, boxers for him. All-inclusive.",
+ "Euphoria":"Couples, single ladies, limited single men. Fully nude wellness, bring slippers & towel. 21+. From ~€90/couple.",
+ "Kinky On The Beach":"Strict dress code: leather, latex, lak or rubber.",
+ "Madame Homard":"Couples & single ladies only. Lingerie for her, smart shirt for him, no jeans/sneakers. Guideline 21–50.",
+ "Be Privileged":"Members only (invitation via membership). Themed dress code per event. 21+.",
+ "Caviar de la Nuit":"Members only: application-based community for couples.",
+ "Club Paradise":"Swingers club for couples and singles, with sauna and play areas.",
+ "Sauna Javali":"Wellness with sauna and hammam; audience differs per night.",
+ "Club Eroxx":"Adults only (18+); audience differs per event.",
+}
+INFO_TITLE={"Kinky Jungle":"Couples & single ladies, 18–45. No single men. Black, red or jungle print outfits. All-in drinks & bites. From €145/couple."}
 def spice(v,t):
     if t.startswith("Kinky Jungle"): return 2
     if v=="Euphoria" and t.startswith("Dark & Naked"): return 3
     if v=="Club Eroxx" and t.startswith("Topless Sunday"): return 2
     return SPICE_VENUE.get(v,2)  # onbekend: 2, melden ter controle
-out.append("insert into public.events (title, starts_at, venue, city, country, region, category, url, lat, lng, source, spice_level) values")
+out.append("insert into public.events (title, starts_at, venue, city, country, region, category, url, lat, lng, source, spice_level, description) values")
 rows=[]
 for v,t,s,u in sorted(E_,key=lambda x:x[2]):
     n,c,co,r,cat,_,la,ln,_ = V[v]
-    rows.append(f"({q(t)}, '{s}:00+01', {q(n)}, {q(c)}, {q(co)}, {q(r)}, {q(cat)}, {q(u)}, {q(la)}, {q(ln)}, 'bron', {spice(v,t)})")
+    rows.append(f"({q(t)}, '{s}:00+01', {q(n)}, {q(c)}, {q(co)}, {q(r)}, {q(cat)}, {q(u)}, {q(la)}, {q(ln)}, 'bron', {spice(v,t)}, {q(INFO_TITLE.get(t.split(' IV')[0].split(' ')[0]+' '+t.split(' ')[1] if ' ' in t else t) or INFO.get(v))})")
 out.append(",\n".join(rows)+";\n\ncommit;\n")
 open('supabase/2026-11-23_agenda_bronnen.sql','w').write("\n".join(out))
 print(len(P),"places",len(E_),"events")

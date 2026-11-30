@@ -11,6 +11,7 @@ export const COUNTRIES: { code: string; name: string; regions: string[] }[] = [
   { code: 'GB', name: 'United Kingdom', regions: [] },
   { code: 'FR', name: 'France', regions: [] },
   { code: 'ES', name: 'España', regions: [] },
+  { code: 'US', name: 'United States', regions: [] },
 ];
 
 export type Place = { country: string; region: string; city?: string; lat?: number; lng?: number; radius?: number };
@@ -29,6 +30,9 @@ export const CITIES: { name: string; country: string; region: string; lat: numbe
   ['Antwerpen','BE','Antwerpen',51.22,4.40],['Mechelen','BE','Antwerpen',51.03,4.48],['Turnhout','BE','Antwerpen',51.32,4.94],['Gent','BE','Oost-Vlaanderen',51.05,3.72],['Aalst','BE','Oost-Vlaanderen',50.94,4.04],
   ['Brussel','BE','Brussel',50.85,4.35],['Leuven','BE','Vlaams-Brabant',50.88,4.70],['Hasselt','BE','Limburg (BE)',50.93,5.34],['Genk','BE','Limburg (BE)',50.97,5.50],
   ['Brugge','BE','West-Vlaanderen',51.21,3.22],['Kortrijk','BE','West-Vlaanderen',50.83,3.26],['Luik','BE','Luik',50.63,5.57],['Namen','BE','Namen',50.47,4.87],['Charleroi','BE','Henegouwen',50.41,4.44],
+  ['Berlin','DE','',52.52,13.40],['Hamburg','DE','',53.55,9.99],['Köln','DE','',50.94,6.96],['Düsseldorf','DE','',51.23,6.77],['München','DE','',48.14,11.58],
+  ['London','GB','',51.51,-0.13],['Manchester','GB','',53.48,-2.24],
+  ['New York','US','',40.71,-74.01],['Las Vegas','US','',36.17,-115.14],['Miami','US','',25.76,-80.19],['Los Angeles','US','',34.05,-118.24],
 ].map(([name, country, region, lat, lng]) => ({ name, country, region, lat, lng } as { name: string; country: string; region: string; lat: number; lng: number }));
 
 /* Hemelsbrede afstand in km */
