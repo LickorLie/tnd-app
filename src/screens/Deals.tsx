@@ -2,13 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { supabase } from '../utils/supabase';
 import { track } from '../utils/analytics';
-import { Place, matchesPlace, countryName } from '../utils/geo';
+import { Place, PlaceCtl, matchesPlace, countryName } from '../utils/geo';
 import { ScreenTitle, SponsorCard } from '../components/ui';
 import PlaceChip from '../components/PlaceChip';
 
 type Deal = { id: number | string; title: string; description: string | null; image: string | null; link: string; discount: string | null; country: string | null; region: string | null; label: string | null };
 
-const Deals: React.FC<{ place: Place; onPlace: (p: Place) => void }> = ({ place, onPlace }) => {
+const Deals: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceCtl }> = ({ place, onPlace, ctl }) => {
   const [deals, setDeals] = useState<Deal[] | null>(null);
   useEffect(() => {
     supabase.from('sponsors').select('*').eq('is_fullscreen', false).then(({ data, error }) => {
@@ -22,7 +22,7 @@ const Deals: React.FC<{ place: Place; onPlace: (p: Place) => void }> = ({ place,
     <div className="h-full overflow-y-auto">
       <div className="mx-auto w-full max-w-2xl px-5 sm:px-6 pt-4 pb-8">
         <ScreenTitle sub={`Offers for ${place.region || countryName(place.country)}`}>Deals 🎁</ScreenTitle>
-        <PlaceChip place={place} onChange={onPlace} cta="Show deals" />
+        <PlaceChip place={place} onChange={onPlace} ctl={ctl} cta="Show deals" />
         {!deals && <p className="text-muted py-8 text-center">Loading…</p>}
         {deals && !list.length && <p className="text-muted py-8 text-center">No deals for your region right now. Try “All countries” 📍</p>}
         <ul className="grid gap-4 sm:grid-cols-2">

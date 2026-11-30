@@ -36,7 +36,7 @@ const App: React.FC = () => {
   });
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState<number>(restored?.currentPlayerIndex ?? 0);
   const [activeTab, setActiveTab] = useState<Tab>('play');
-  const [place, setPlace] = usePlace();
+  const [place, setPlace, placeCtl] = usePlace();
   const [levelToast, setLevelToast] = useState<GameLevel | null>(null);
   const [showHeadsUp, setShowHeadsUp] = useState<boolean>(() => { try { return localStorage.getItem('headsup_seen') !== '1'; } catch { return true; } });
   const [gameLevel, setGameLevel] = useState<GameLevel>(restored?.gameLevel ?? 'Sweet');
@@ -326,8 +326,8 @@ const App: React.FC = () => {
     <div className="h-screen-safe flex flex-col bg-cream text-ink overflow-hidden">
       <main className="flex-1 min-h-0">
         {activeTab === 'play' && renderPlay()}
-        {activeTab === 'social' && <Social place={place} onPlace={setPlace} />}
-        {activeTab === 'deals' && <Deals place={place} onPlace={setPlace} />}
+        {activeTab === 'social' && <Social place={place} onPlace={setPlace} ctl={placeCtl} />}
+        {activeTab === 'deals' && <Deals place={place} onPlace={setPlace} ctl={placeCtl} />}
         {activeTab === 'more' && <More />}
       </main>
 

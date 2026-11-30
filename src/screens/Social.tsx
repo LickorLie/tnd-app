@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronLeft, AlertCircle, ExternalLink, MapPin, Info } from 'lucide-react';
+import { ChevronLeft, AlertCircle, ExternalLink, MapPin } from 'lucide-react';
 import { supabase } from '../utils/supabase';
 import { track } from '../utils/analytics';
-import { Place, matchesPlace, itemDistance, formatTrip } from '../utils/geo';
+import { Place, PlaceCtl, matchesPlace, itemDistance, formatTrip } from '../utils/geo';
 import { Btn, Chip, Pill, Segmented, ScreenTitle } from '../components/ui';
 import PlaceChip from '../components/PlaceChip';
 
@@ -48,17 +48,6 @@ const SPICE: Record<1 | 2 | 3, { label: string; text: string }> = {
 const chillies = (n: number) => '🌶️'.repeat(n);
 const spiceOf = (e: EventRow): 1 | 2 | 3 | null => (e.spice_level === 1 || e.spice_level === 2 || e.spice_level === 3 ? e.spice_level : null);
 
-const SpiceInfo: React.FC = () => (
-  <div className="mb-3 rounded-field bg-paper-hover px-3 py-2 text-[13px]">
-    <ul className="space-y-1">
-      {([1, 2, 3] as const).map(n => (
-        <li key={n}><span className="inline-block w-14">{chillies(n)}</span><b>{SPICE[n].label}</b> · <span className="text-muted">{SPICE[n].text}</span></li>
-      ))}
-    </ul>
-    <p className="mt-2 text-muted">Our own estimate. Always check the organiser's site for the house rules.</p>
-  </div>
-);
-
 /* Dichtstbijzijnde stad met feesten (als er in de buurt niets is) */
 function nearestParty(rows: EventRow[], place: Place): { city: string; km: number | null } | null {
   const withCity = rows.filter(r => r.city);
@@ -72,11 +61,10 @@ function nearestParty(rows: EventRow[], place: Place): { city: string; km: numbe
   return { city: same.city as string, km: null };
 }
 
-const Agenda: React.FC<{ place: Place; onPlace: (p: Place) => void }> = ({ place, onPlace }) => {
+const Agenda: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceCtl }> = ({ place, onPlace, ctl }) => {
   const rows = useRows<EventRow>('events', q => q.eq('active', true).gte('starts_at', new Date(Date.now() - 864e5).toISOString()).order('starts_at'));
   const [spice, setSpice] = useState<0 | 1 | 2 | 3>(0);
-  const [info, setInfo] = useState(false);
-  if (!rows) return <><PlaceChip place={place} onChange={onPlace} /><Empty>Loading…</Empty></>;
+  if (!rows) return <><PlaceChip place={place} onChange={onPlace} ctl={ctl} /><Empty>Loading…</Empty></>;
   const inPlace = rows.filter(r => matchesPlace(r, place));
   const hasSpice = inPlace.some(r => spiceOf(r) !== null);
   const list = spice ? inPlace.filter(r => spiceOf(r) === spice) : inPlace;
@@ -84,21 +72,19 @@ const Agenda: React.FC<{ place: Place; onPlace: (p: Place) => void }> = ({ place
   const pick = (n: 0 | 1 | 2 | 3) => { setSpice(n); track('agenda_spice_filter', { level: n }); };
   return (
     <>
-      <PlaceChip place={place} onChange={onPlace} count={list.length} />
+      <PlaceChip place={place} onChange={onPlace} ctl={ctl} count={list.length} extraActive={spice !== 0} onResetExtra={() => setSpice(0)} />
       {hasSpice && (
         <>
-          {/* Eén rij die zijwaarts scrollt; uitleg achter het (i)-icoon */}
-          <div className="flex items-center gap-2 overflow-x-auto -mx-5 px-5 pb-1 mb-2 [scrollbar-width:none]" role="group" aria-label="Spice level">
+          <div className="flex items-center gap-2 overflow-x-auto -mx-5 px-5 pb-1 [scrollbar-width:none]" role="group" aria-label="Spice level">
             <Chip active={spice === 0} onClick={() => pick(0)} className="whitespace-nowrap">All</Chip>
             {([1, 2, 3] as const).map(n => (
               <Chip key={n} active={spice === n} onClick={() => pick(n)} className="whitespace-nowrap">{chillies(n)} {SPICE[n].label}</Chip>
             ))}
-            <button type="button" onClick={() => setInfo(v => !v)} aria-expanded={info} aria-label="What do the chillies mean?"
-              className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-muted hover:text-ink hover:bg-paper-hover">
-              <Info size={18} strokeWidth={1.75} />
-            </button>
           </div>
-          {info && <SpiceInfo />}
+          {/* Uitleg verschijnt vanzelf bij de gekozen stand */}
+          <p className="text-[13px] text-muted mt-1.5 mb-3 min-h-[1.25rem]">
+            {spice ? <><b className="text-ink">{chillies(spice)} {SPICE[spice].label}:</b> {SPICE[spice].text} <span className="opacity-80">Our estimate, check the house rules.</span></> : 'How wild? Tap a 🌶️ level to filter and see what it means.'}
+          </p>
         </>
       )}
       {!list.length ? (
@@ -363,7 +349,7 @@ const SubmitCard: React.FC = () => {
 };
 
 /* ---------- Social-pagina ---------- */
-const Social: React.FC<{ place: Place; onPlace: (p: Place) => void }> = ({ place, onPlace }) => {
+const Social: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceCtl }> = ({ place, onPlace, ctl }) => {
   const [section, setSection] = useState<Section>('agenda');
   return (
     <div className="h-full overflow-y-auto">
@@ -376,8 +362,8 @@ const Social: React.FC<{ place: Place; onPlace: (p: Place) => void }> = ({ place
             </Chip>
           ))}
         </div>
-        {['clubs', 'blog', 'partners'].includes(section) && <PlaceChip place={place} onChange={onPlace} cta="Show results" />}
-        {section === 'agenda' && <Agenda place={place} onPlace={onPlace} />}
+        {['clubs', 'blog', 'partners'].includes(section) && <PlaceChip place={place} onChange={onPlace} ctl={ctl} cta="Show results" />}
+        {section === 'agenda' && <Agenda place={place} onPlace={onPlace} ctl={ctl} />}
         {section === 'poll' && <Poll />}
         {section === 'clubs' && <Clubs place={place} />}
         {section === 'blog' && <Blog place={place} />}

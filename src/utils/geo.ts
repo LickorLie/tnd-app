@@ -64,10 +64,14 @@ export function countryName(code: string) {
   return COUNTRIES.find(c => c.code === code)?.name || code || 'Worldwide';
 }
 
-export function usePlace(): [Place, (p: Place) => void] {
-  const [place, setPlaceState] = useState<Place>(() => {
-    try { return JSON.parse(localStorage.getItem(KEY) || 'null') || { country: '', region: '' }; } catch { return { country: '', region: '' }; }
-  });
+export type PlaceCtl = { reset: () => void; custom: boolean };
+
+/* place = huidige keuze; custom = speler heeft zelf iets gekozen (dan tonen we ✕/Reset);
+   reset = terug naar het automatisch herkende land. */
+export function usePlace(): [Place, (p: Place) => void, PlaceCtl] {
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
+  const [place, setPlaceState] = useState<Place>(() => read() || { country: '', region: '' });
+  const [custom, setCustom] = useState<boolean>(() => !!read());
 
   useEffect(() => {
     if (place.country) return;
@@ -79,9 +83,15 @@ export function usePlace(): [Place, (p: Place) => void] {
 
   const setPlace = (p: Place) => {
     setPlaceState(p);
+    setCustom(true);
     try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* ignore */ }
   };
-  return [place, setPlace];
+  const reset = () => {
+    try { localStorage.removeItem(KEY); } catch { /* ignore */ }
+    setCustom(false);
+    setPlaceState({ country: '', region: '' }); // effect hierboven haalt het eigen land opnieuw op
+  };
+  return [place, setPlace, { reset, custom }];
 }
 
 /* Een item past bij de plek als het geen land heeft (overal), of hetzelfde land
