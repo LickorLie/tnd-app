@@ -10,7 +10,7 @@ const TABS: { id: Tab; label: string; Icon: React.FC<{ size?: number; strokeWidt
   { id: 'more', label: 'More', Icon: MoreHorizontal },
 ];
 
-const TabBar: React.FC<{ active: Tab; onChange: (t: Tab) => void }> = ({ active, onChange }) => (
+const TabBar: React.FC<{ active: Tab; onChange: (t: Tab) => void; dot?: Partial<Record<Tab, boolean>> }> = ({ active, onChange, dot = {} }) => (
   <nav className="shrink-0 border-t border-sand bg-paper pb-safe">
     <div className="mx-auto max-w-2xl flex justify-around pt-2">
       {TABS.map(({ id, label, Icon }) => {
@@ -23,7 +23,10 @@ const TabBar: React.FC<{ active: Tab; onChange: (t: Tab) => void }> = ({ active,
             aria-current={on ? 'page' : undefined}
           >
             {on && <span aria-hidden="true" className="absolute -top-2 w-5 h-[3px] rounded-full bg-rouge-display tab-glow" />}
-            <Icon size={22} strokeWidth={1.5} />
+            <span className="relative">
+              <Icon size={22} strokeWidth={1.5} />
+              {dot[id] && !on && <span aria-label="new" className="absolute -top-0.5 -right-1 w-2.5 h-2.5 rounded-full bg-rouge-display ring-2 ring-paper" />}
+            </span>
             {label}
           </button>
         );

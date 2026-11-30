@@ -77,7 +77,7 @@ export function usePlace(): [Place, (p: Place) => void, PlaceCtl] {
     if (place.country) return;
     fetch('/api/geo')
       .then(r => (r.ok ? r.json() : null))
-      .then(d => { if (d?.country) setPlaceState(p => (p.country ? p : { country: d.country, region: '' })); })
+      .then(d => { if (d?.country) { try { sessionStorage.setItem('lol_geo', d.country); } catch { /* ignore */ } setPlaceState(p => (p.country ? p : { country: d.country, region: '' })); } })
       .catch(() => { /* lokaal of offline: geen land */ });
   }, [place.country]);
 
@@ -109,4 +109,10 @@ export function matchesPlace(item: Located, place: Place) {
   if (item.country !== place.country) return false;
   if (!item.region || !place.region) return true;
   return item.region === place.region;
+}
+
+/* Land van de speler zonder hook (voor kleine plekken zoals de spelkaart) */
+export function currentCountry(): string {
+  try { const p = JSON.parse(localStorage.getItem(KEY) || 'null'); if (p?.country) return p.country; } catch { /* ignore */ }
+  try { return sessionStorage.getItem('lol_geo') || ''; } catch { return ''; }
 }

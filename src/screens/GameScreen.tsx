@@ -1,7 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { dur, ease } from '../utils/motion';
-import { X, Users, Timer, Shield, SkipForward } from 'lucide-react';
+import { X, Users, Timer, Shield, SkipForward, ArrowRight } from 'lucide-react';
+import { track } from '../utils/analytics';
+import { Deal, countCard, dealFor, propDealFor } from '../utils/deals';
 import { GameLevel, Player, Question } from '../types';
 import { getValidInteractionPartners } from '../utils/interactionRules';
 import { Btn, LevelBar, Sheet, Wordmark, LEVELS, LEVEL_VAR } from '../components/ui';
@@ -42,6 +44,23 @@ const GameScreen: React.FC<Props> = ({
       i < arr.length - 1 ? [t, { name }] : [t]
     );
   }, [question, partner]);
+
+  // Subtiele tip bij dares die een voorwerp nodig hebben (blinddoek, toy…), max. 1 per 10 kaarten
+  const [prop, setProp] = useState<{ deal: Deal; word: string } | null>(null);
+  const [stopPick, setStopPick] = useState<Deal | null>(null);
+  useEffect(() => {
+    let alive = true;
+    countCard();
+    setProp(null);
+    if (type === 'dare') propDealFor(question.text).then(r => {
+      if (!alive || !r) return;
+      setProp(r);
+      track('sponsor_view', { placement: 'game_prop', sponsor: String(r.deal.brand || r.deal.title) });
+    });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [question, currentPlayerIndex]);
+  useEffect(() => { if (sheet === 'stop' && !stopPick) dealFor('game').then(setStopPick); }, [sheet, stopPick]);
 
   const total = question.timer || 30;
   const isDare = type === 'dare';
@@ -90,6 +109,14 @@ const GameScreen: React.FC<Props> = ({
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={step(0.08)} className={`font-serif t-question my-auto py-4 overflow-y-auto ${longText ? 'text-[20px] sm:text-[24px]' : 'text-[24px] sm:text-[30px]'} leading-[1.3]`}>
             {parts.map((p, i) => (typeof p === 'string' ? <span key={i}>{p}</span> : <span key={i} className="text-rouge-display">{p.name}</span>))}
           </motion.p>
+          {prop && (
+            <a href={prop.deal.link} target="_blank" rel="noopener noreferrer sponsored"
+              onClick={() => track('sponsor_click', { placement: 'game_prop', sponsor: String(prop.deal.brand || prop.deal.title) })}
+              className="self-start mb-3 inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-ink">
+              <span className="px-1.5 py-px rounded bg-sand text-[11px] font-semibold">Ad</span>
+              No {prop.word} at hand? {prop.deal.brand ? `${prop.deal.brand} has one` : 'Get one'}<ArrowRight size={13} />
+            </a>
+          )}
           {hasTimer && !timerStarted && (
             <div className="relative self-start flex flex-col items-start gap-1.5">
               {/* Lichtstraal draait rond de knop tot de timer start */}
@@ -143,6 +170,15 @@ const GameScreen: React.FC<Props> = ({
 
       <Sheet open={sheet === 'stop'} onClose={() => setSheet(null)} title="Stop game?">
         <p className="text-muted mb-4">The game ends and the levels start over. Your players stay saved.</p>
+        {stopPick && (
+          <a href={stopPick.link} target="_blank" rel="noopener noreferrer sponsored"
+            onClick={() => track('sponsor_click', { placement: 'game_end', sponsor: String(stopPick.brand || stopPick.title) })}
+            className="flex items-center gap-3 mb-4 p-3 rounded-field bg-paper-hover">
+            {stopPick.image && !/logo/i.test(stopPick.image) && <img src={stopPick.image} alt="" className="w-12 h-12 rounded-btn object-cover shrink-0" />}
+            <span className="flex-1 min-w-0 text-[14px]"><span className="text-[11px] font-semibold text-muted">Ad · Next time </span><br /><b>{stopPick.title}</b></span>
+            <ArrowRight size={16} className="text-muted shrink-0" />
+          </a>
+        )}
         <div className="flex gap-2">
           <Btn className="flex-1" onClick={() => setSheet(null)}>Keep playing</Btn>
           <Btn variant="primary" className="flex-1" onClick={() => { setSheet(null); onStop(); }}>Stop</Btn>
