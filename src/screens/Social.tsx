@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronLeft, AlertCircle, ExternalLink, MapPin } from 'lucide-react';
+import { ChevronLeft, AlertCircle, ExternalLink, MapPin, ArrowRight } from 'lucide-react';
 import { supabase } from '../utils/supabase';
 import { track } from '../utils/analytics';
+import { dealFor, Deal } from '../utils/deals';
 import { Place, PlaceCtl, matchesPlace, itemDistance, formatTrip } from '../utils/geo';
 import { Btn, Chip, Pill, Segmented, ScreenTitle } from '../components/ui';
 import PlaceChip from '../components/PlaceChip';
@@ -64,6 +65,8 @@ function nearestParty(rows: EventRow[], place: Place): { city: string; km: numbe
 const Agenda: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceCtl }> = ({ place, onPlace, ctl }) => {
   const rows = useRows<EventRow>('events', q => q.eq('active', true).gte('starts_at', new Date(Date.now() - 864e5).toISOString()).order('starts_at'));
   const [spice, setSpice] = useState<0 | 1 | 2 | 3>(0);
+  const [outfit, setOutfit] = useState<Deal | null>(null);
+  useEffect(() => { dealFor('party').then(setOutfit); }, []);
   if (!rows) return <><PlaceChip place={place} onChange={onPlace} ctl={ctl} /><Empty>Loading…</Empty></>;
   const inPlace = rows.filter(r => matchesPlace(r, place));
   const hasSpice = inPlace.some(r => spiceOf(r) !== null);
@@ -132,6 +135,15 @@ const Agenda: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceC
             );
           })}
         </ul>
+      )}
+      {outfit && list.length > 0 && (
+        <a href={outfit.link} target="_blank" rel="noopener noreferrer sponsored"
+          onClick={() => track('sponsor_click', { placement: 'agenda_outfit', sponsor: String(outfit.brand || outfit.title) })}
+          className="mt-4 flex items-center gap-3 p-3 rounded-card bg-paper border border-sand hover:bg-paper-hover">
+          {outfit.image && !/logo/i.test(outfit.image) && <img src={outfit.image} alt="" className="w-14 h-14 rounded-btn object-cover shrink-0" />}
+          <span className="flex-1 min-w-0 text-[14px]"><span className="text-[11px] font-semibold text-muted">Ad{outfit.brand ? ` · ${outfit.brand}` : ''}</span><br /><b>Need an outfit for the party?</b> {outfit.perk && <span className="text-muted">{outfit.perk}</span>}</span>
+          <ArrowRight size={16} className="text-muted shrink-0" />
+        </a>
       )}
     </>
   );

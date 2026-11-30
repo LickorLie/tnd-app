@@ -1,56 +1,114 @@
-import React, { useEffect, useState } from 'react';
-import { ExternalLink } from 'lucide-react';
-import { supabase } from '../utils/supabase';
+import React from 'react';
+import { ArrowRight, Check } from 'lucide-react';
 import { track } from '../utils/analytics';
 import { Place, PlaceCtl, matchesPlace, countryName } from '../utils/geo';
+import { Deal, useDeals } from '../utils/deals';
 import { ScreenTitle, SponsorCard } from '../components/ui';
 import PlaceChip from '../components/PlaceChip';
 
-type Deal = { id: number | string; title: string; description: string | null; image: string | null; link: string; discount: string | null; country: string | null; region: string | null; label: string | null };
+const SECTIONS: { id: string; title: string; sub: string }[] = [
+  { id: 'game', title: 'For your game night 🎲', sub: 'Props that make the dares even better' },
+  { id: 'party', title: 'For the party 🖤', sub: 'Look the part at your next night out' },
+  { id: 'meet', title: 'Meet people 🦄', sub: 'Find open-minded couples and singles' },
+];
+
+const isLogo = (src: string) => /logo/i.test(src);
+
+const Img: React.FC<{ d: Deal; className: string }> = ({ d, className }) => (
+  <div className={`relative bg-sponsor-line overflow-hidden ${className}`}>
+    {d.image && (isLogo(d.image)
+      ? <div className="w-full h-full bg-white flex items-center justify-center p-8"><img src={d.image} alt="" className="max-w-full max-h-full object-contain" /></div>
+      : <img src={d.image} alt="" loading="lazy" className="w-full h-full object-cover" />)}
+    {d.discount && <span className="absolute top-3 right-3 bg-rouge text-rouge-ink text-[13px] font-semibold px-2.5 py-1 rounded-full">{d.discount}</span>}
+  </div>
+);
+
+const Meta: React.FC<{ d: Deal }> = ({ d }) => (
+  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sponsor-text">
+    <span className="px-2 py-0.5 rounded-full bg-sponsor-line">Ad</span>{d.brand && <span>{d.brand}</span>}
+  </span>
+);
+
+const DealLink: React.FC<{ d: Deal; placement: string; children: React.ReactNode; className?: string }> = ({ d, placement, children, className = '' }) => (
+  <a href={d.link} target="_blank" rel="noopener noreferrer sponsored"
+    onClick={() => track('sponsor_click', { placement, sponsor: String(d.brand || d.title || '') + ' · ' + String(d.title || '') })}
+    className={`block h-full rounded-card active:scale-[0.99] transition duration-[120ms] ${className}`}>
+    {children}
+  </a>
+);
+
+/* Grote kaart bovenaan */
+const Featured: React.FC<{ d: Deal }> = ({ d }) => (
+  <DealLink d={d} placement="deals_featured" className="mb-6">
+    <SponsorCard>
+      <Img d={d} className="aspect-[4/3] sm:aspect-[16/9]" />
+      <div className="p-5">
+        <p className="text-[12px] font-bold tracking-[0.12em] uppercase text-rouge-text mb-1">Pick of the week</p>
+        <div className="font-serif text-[26px] font-[550] leading-[1.15]">{d.title}</div>
+        {d.description && <p className="text-[15px] text-sponsor-muted mt-1.5">{d.description}</p>}
+        {d.perk && <p className="flex items-start gap-1.5 text-[14px] font-semibold mt-2"><Check size={16} strokeWidth={2} className="text-ok shrink-0 mt-0.5" />{d.perk}</p>}
+        <div className="flex items-center justify-between mt-4">
+          <Meta d={d} />
+          <span className="inline-flex items-center gap-1.5 h-11 px-5 rounded-btn bg-rouge text-rouge-ink font-semibold">{d.cta || 'Shop now'}<ArrowRight size={16} /></span>
+        </div>
+      </div>
+    </SponsorCard>
+  </DealLink>
+);
+
+/* Compacte kaart in een sectie */
+const Card: React.FC<{ d: Deal }> = ({ d }) => (
+  <DealLink d={d} placement={`deals_${d.section || 'other'}`}>
+    <SponsorCard className="h-full flex flex-col">
+      <Img d={d} className="aspect-square" />
+      <div className="p-3.5 flex-1 flex flex-col">
+        <Meta d={d} />
+        <div className="font-semibold text-[15px] leading-snug mt-1">{d.title}</div>
+        {d.perk && <p className="text-[13px] text-sponsor-muted mt-1">{d.perk}</p>}
+        <span className="mt-auto pt-2 inline-flex items-center gap-1 text-[14px] font-semibold text-rouge-text">{d.cta || 'Shop now'}<ArrowRight size={14} /></span>
+      </div>
+    </SponsorCard>
+  </DealLink>
+);
 
 const Deals: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceCtl }> = ({ place, onPlace, ctl }) => {
-  const [deals, setDeals] = useState<Deal[] | null>(null);
-  useEffect(() => {
-    supabase.from('sponsors').select('*').eq('is_fullscreen', false).then(({ data, error }) => {
-      if (error) console.warn('sponsors', error);
-      setDeals((data as Deal[]) || []);
-    });
-  }, []);
+  const deals = useDeals();
   const list = (deals || []).filter(d => matchesPlace(d, place));
+  const featured = list.find(d => d.featured);
+  const rest = list.filter(d => d !== featured);
+  const known = new Set(SECTIONS.map(s => s.id));
+  const other = rest.filter(d => !d.section || !known.has(d.section));
 
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto w-full max-w-2xl px-5 sm:px-6 pt-4 pb-8">
-        <ScreenTitle sub={`Offers for ${place.region || countryName(place.country)}`}>Deals 🎁</ScreenTitle>
-        <PlaceChip place={place} onChange={onPlace} ctl={ctl} cta="Show deals" />
+        <ScreenTitle sub={`Hand-picked for players in ${place.region || countryName(place.country)}`}>Deals 🎁</ScreenTitle>
+        <PlaceChip place={place} onChange={onPlace} ctl={ctl} cta="Show deals" count={list.length} noun={['deal', 'deals']} />
         {!deals && <p className="text-muted py-8 text-center">Loading…</p>}
-        {deals && !list.length && <p className="text-muted py-8 text-center">No deals for your region right now. Try “All countries” 📍</p>}
-        <ul className="grid gap-4 sm:grid-cols-2">
-          {list.map(d => (
-            <li key={d.id}>
-              <a href={d.link} target="_blank" rel="noopener noreferrer sponsored"
-                onClick={() => track('sponsor_click', { placement: 'deals_tab', sponsor: String(d.title ?? '') })}
-                className="block h-full rounded-card active:scale-[0.99] transition duration-[120ms]">
-                <SponsorCard className="h-full">
-                <div className="relative aspect-[16/9] bg-sponsor-line">
-                  {d.image && (/logo/i.test(d.image)
-                    ? <div className="w-full h-full bg-white flex items-center justify-center p-8"><img src={d.image} alt="" className="max-w-full max-h-full object-contain" /></div>
-                    : <img src={d.image} alt="" className="w-full h-full object-cover" />)}
-                  {d.discount && <span className="absolute top-3 right-3 bg-rouge text-rouge-ink text-[13px] font-semibold px-2.5 py-1 rounded-full">{d.discount}</span>}
-                </div>
-                <div className="p-4">
-                  <span className="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-sponsor-line text-sponsor-text mb-1.5">{d.label === 'partner' ? 'Partner' : 'Affiliate'}</span>
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="font-serif text-[20px] font-[550] leading-[1.2]">{d.title}</span>
-                    <ExternalLink size={16} strokeWidth={1.5} className="text-sponsor-muted mt-1 shrink-0" />
-                  </div>
-                  {d.description && <p className="text-[15px] text-sponsor-muted mt-1">{d.description}</p>}
-                </div>
-                </SponsorCard>
-              </a>
-            </li>
-          ))}
-        </ul>
+        {deals && !list.length && <p className="text-muted py-8 text-center">No deals for your region right now. Tap Reset or pick another country 📍</p>}
+
+        {featured && <Featured d={featured} />}
+
+        {SECTIONS.map(s => {
+          const items = rest.filter(d => d.section === s.id);
+          if (!items.length) return null;
+          return (
+            <section key={s.id} className="mb-7">
+              <h2 className="font-serif text-[22px] font-[550] leading-tight">{s.title}</h2>
+              <p className="text-[14px] text-muted mb-3">{s.sub}</p>
+              <ul className="grid grid-cols-2 gap-3">
+                {items.map(d => <li key={d.id}><Card d={d} /></li>)}
+              </ul>
+            </section>
+          );
+        })}
+
+        {other.length > 0 && (
+          <ul className="grid grid-cols-2 gap-3">
+            {other.map(d => <li key={d.id}><Card d={d} /></li>)}
+          </ul>
+        )}
+        <p className="text-[12px] text-muted mt-6">Ads: we may earn a small commission when you buy, at no extra cost to you. It keeps Lickorlie free.</p>
       </div>
     </div>
   );

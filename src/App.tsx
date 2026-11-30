@@ -19,6 +19,7 @@ import CookieBanner from './components/CookieBanner';
 const restored = loadGame();
 if (restored) setSeenQuestions(restored.seen);
 import { usePlace } from './utils/geo';
+import { useNewDeals } from './utils/deals';
 import { track } from './utils/analytics';
 const App: React.FC = () => {
   const [ageConfirmed, setAgeConfirmed] = useState<boolean>(() => {
@@ -37,6 +38,7 @@ const App: React.FC = () => {
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState<number>(restored?.currentPlayerIndex ?? 0);
   const [activeTab, setActiveTab] = useState<Tab>('play');
   const [place, setPlace, placeCtl] = usePlace();
+  const [newDeals, markDealsSeen] = useNewDeals();
   const [levelToast, setLevelToast] = useState<GameLevel | null>(null);
   const [showHeadsUp, setShowHeadsUp] = useState<boolean>(() => { try { return localStorage.getItem('headsup_seen') !== '1'; } catch { return true; } });
   const [gameLevel, setGameLevel] = useState<GameLevel>(restored?.gameLevel ?? 'Sweet');
@@ -334,7 +336,7 @@ const App: React.FC = () => {
       <CookieBanner />
 
       {/* Menubalk: overal, behalve tijdens een lopend spel */}
-      {!(activeTab === 'play' && inGame) && <TabBar active={activeTab} onChange={t => { setActiveTab(t); track('tab_open', { tab: t }); }} />}
+      {!(activeTab === 'play' && inGame) && <TabBar active={activeTab} dot={{ deals: newDeals }} onChange={t => { setActiveTab(t); if (t === 'deals') markDealsSeen(); track('tab_open', { tab: t }); }} />}
 
       {/* Spelregels vlak voor de start */}
       <Sheet open={showRules} onClose={() => setShowRules(false)} title="Before you start 😈">
