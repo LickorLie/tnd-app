@@ -21,10 +21,8 @@ const Deals: React.FC<{ place: Place; onPlace: (p: Place) => void }> = ({ place,
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto w-full max-w-2xl px-5 sm:px-6 pt-4 pb-8">
-        <div className="flex items-start justify-between">
-          <ScreenTitle sub={`Offers for ${place.region || countryName(place.country)}`}>Deals 🎁</ScreenTitle>
-          <PlaceChip place={place} onChange={onPlace} />
-        </div>
+        <ScreenTitle sub={`Offers for ${place.region || countryName(place.country)}`}>Deals 🎁</ScreenTitle>
+        <PlaceChip place={place} onChange={onPlace} cta="Show deals" />
         {!deals && <p className="text-muted py-8 text-center">Loading…</p>}
         {deals && !list.length && <p className="text-muted py-8 text-center">No deals for your region right now. Try “All countries” 📍</p>}
         <ul className="grid gap-4 sm:grid-cols-2">
