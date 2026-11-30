@@ -41,9 +41,9 @@ const DealLink: React.FC<{ d: Deal; placement: string; children: React.ReactNode
 const Featured: React.FC<{ d: Deal }> = ({ d }) => (
   <DealLink d={d} placement="deals_featured" className="mb-6">
     <SponsorCard>
-      <Img d={d} className="aspect-[4/3] sm:aspect-[16/9]" />
-      <div className="p-5">
-        <p className="text-[12px] font-bold tracking-[0.12em] uppercase text-rouge-text mb-1">Pick of the week</p>
+      <Img d={d} className="aspect-[16/9]" />
+      <div className="p-4">
+        <p className="text-[12px] font-bold tracking-[0.12em] uppercase text-rouge-text mb-0.5">Pick of the week</p>
         <div className="font-serif text-[26px] font-[550] leading-[1.15]">{d.title}</div>
         {d.description && <p className="text-[15px] text-sponsor-muted mt-1.5">{d.description}</p>}
         {d.perk && <p className="flex items-start gap-1.5 text-[14px] font-semibold mt-2"><Check size={16} strokeWidth={2} className="text-ok shrink-0 mt-0.5" />{d.perk}</p>}
@@ -56,16 +56,16 @@ const Featured: React.FC<{ d: Deal }> = ({ d }) => (
   </DealLink>
 );
 
-/* Compacte kaart in een sectie */
+/* Compacte kaart in een sectie: ±4 per scherm op een telefoon */
 const Card: React.FC<{ d: Deal }> = ({ d }) => (
   <DealLink d={d} placement={`deals_${d.section || 'other'}`}>
     <SponsorCard className="h-full flex flex-col">
-      <Img d={d} className="aspect-square" />
-      <div className="p-3.5 flex-1 flex flex-col">
-        <Meta d={d} />
-        <div className="font-semibold text-[15px] leading-snug mt-1">{d.title}</div>
-        {d.perk && <p className="text-[13px] text-sponsor-muted mt-1">{d.perk}</p>}
-        <span className="mt-auto pt-2 inline-flex items-center gap-1 text-[14px] font-semibold text-rouge-text">{d.cta || 'Shop now'}<ArrowRight size={14} /></span>
+      <Img d={d} className="aspect-[4/3]" />
+      <div className="px-3 py-2.5 flex-1 flex flex-col">
+        <div className="font-semibold text-[14px] leading-snug line-clamp-2">{d.title}</div>
+        <span className="mt-auto pt-1.5 flex items-center justify-between text-[12px]">
+          <Meta d={d} /><ArrowRight size={14} className="text-rouge-text shrink-0" />
+        </span>
       </div>
     </SponsorCard>
   </DealLink>
@@ -93,9 +93,9 @@ const Deals: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceCt
           const items = rest.filter(d => d.section === s.id);
           if (!items.length) return null;
           return (
-            <section key={s.id} className="mb-7">
+            <section key={s.id} className="mb-6">
               <h2 className="font-serif text-[22px] font-[550] leading-tight">{s.title}</h2>
-              <p className="text-[14px] text-muted mb-3">{s.sub}</p>
+              <p className="text-[14px] text-muted mb-3">{s.sub}{items[0].perk && <> · <span className="text-ink font-medium">✓ {items[0].perk}</span></>}</p>
               <ul className="grid grid-cols-2 gap-3">
                 {items.map(d => <li key={d.id}><Card d={d} /></li>)}
               </ul>
