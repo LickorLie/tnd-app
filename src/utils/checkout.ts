@@ -47,3 +47,21 @@ export const confirmAdFreeFromUrl = async () => {
     window.history.replaceState({}, '', url.toString());
   }
 };
+
+// "Herstel aankoop": speler vult het e-mailadres van hun Stripe-checkout in, geen
+// account of wachtwoord nodig. Geeft terug of er een betaalde aankoop is gevonden.
+export const restorePurchase = async (email: string): Promise<boolean> => {
+  try {
+    const res = await fetch(`${FUNCTIONS_URL}/restore-purchase`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+    const data = await res.json();
+    if (data.paid) { setAdFree(true); track('ad_free_restored'); }
+    return !!data.paid;
+  } catch (err) {
+    console.error('Failed to restore purchase', err);
+    return false;
+  }
+};

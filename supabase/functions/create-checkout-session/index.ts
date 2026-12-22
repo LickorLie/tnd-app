@@ -29,6 +29,16 @@ Deno.serve(async (req: Request) => {
       line_items: [{ price: PRICE_ID, quantity: 1 }],
       success_url: `${SITE_URL}/?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${SITE_URL}/?checkout=cancelled`,
+      // Opt-in checkbox i.p.v. stiekem iedereen inschrijven; staat los van het e-mailadres
+      // dat Stripe al standaard in "Contact information" verzamelt.
+      custom_fields: [
+        {
+          key: 'marketing_opt_in',
+          label: { type: 'custom', custom: 'Hou me op de hoogte van nieuwe projecten van Lick or Lie 😈' },
+          type: 'checkbox',
+          optional: true,
+        },
+      ],
     });
 
     return new Response(JSON.stringify({ url: session.url }), {

@@ -358,7 +358,7 @@ const App: React.FC = () => {
         {activeTab === 'play' && renderPlay()}
         {activeTab === 'social' && <Social place={place} onPlace={setPlace} ctl={placeCtl} />}
         {activeTab === 'deals' && <Deals place={place} onPlace={setPlace} ctl={placeCtl} />}
-        {activeTab === 'more' && <More adFree={adFree} />}
+        {activeTab === 'more' && <More adFree={adFree} onAdFreeChange={setAdFreeFlag} />}
       </main>
 
       <CookieBanner />
