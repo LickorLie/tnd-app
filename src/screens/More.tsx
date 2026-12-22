@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { ChevronRight, ChevronLeft, Mail, BookOpen, ShieldCheck, Lock, Palette, AlertCircle } from 'lucide-react';
+import { ChevronRight, ChevronLeft, Mail, BookOpen, ShieldCheck, Lock, Palette, AlertCircle, Sparkles, Check } from 'lucide-react';
 import { getLookPref, setLookPref, LookPref } from '../utils/theme';
 import { supabase } from '../utils/supabase';
 import { track } from '../utils/analytics';
 import { Btn, ScreenTitle, Segmented } from '../components/ui';
+import { startAdFreeCheckout, restorePurchase } from '../utils/checkout';
 
 type Page = 'menu' | 'contact' | 'rules' | 'adults' | 'privacy' | 'look';
 
@@ -41,10 +42,10 @@ const Rules: React.FC = () => (
     {[
       ['Truth 🤭', 'Answer honestly. The whole truth, nothing but the truth.'],
       ['Dare 😈', 'Do it with full commitment, or use a pass or joker.'],
-      ['Pass', 'You have two. No is a full answer; the group may think of a sweet alternative.'],
-      ['Joker', 'One per game. Skip any card, no questions asked.'],
+      ['Pass', 'You have two. No is a full answer — but it costs you a shot 🥃 or something else mind-expanding.'],
+      ['Joker', 'One per game, free to use. Skip any card, no questions asked, no consequence.'],
       ['Timer', 'Some dares have a timer. Start it when you are ready.'],
-      ['Levels', 'Sweet 🍒 → Sexy 🍑 → Spicy 🥵 → Wet & Wild 💦. The game gets bolder as you play.'],
+      ['Levels', 'Sweet 🍒 → Hot 🌶️ → Sexy 🍑 → Spicy 🥵 → Wet & Wild 💦. The game gets bolder as you play.'],
       ['Consent', 'Only if you both want to. Anyone can stop at any time. Agree on a safeword before you start.'],
     ].map(([t, d]) => (
       <div key={t} className="border-b border-sand pb-3"><h3 className="font-serif text-[22px] t-display">{t}</h3><p className="text-muted">{d}</p></div>
@@ -95,8 +96,48 @@ const Look: React.FC = () => {
   );
 };
 
-const More: React.FC = () => {
+const RestorePurchase: React.FC<{ onRestored: () => void }> = ({ onRestored }) => {
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState('');
+  const [state, setState] = useState<'idle' | 'checking' | 'not_found'>('idle');
+
+  if (!open) {
+    return (
+      <button onClick={() => setOpen(true)} className="text-[13px] text-muted underline underline-offset-2 mt-1">
+        Already paid? Restore via email
+      </button>
+    );
+  }
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setState('checking');
+    const found = await restorePurchase(email);
+    if (found) onRestored();
+    else setState('not_found');
+  };
+
+  return (
+    <form onSubmit={submit} className="mt-1 flex flex-col gap-2">
+      <div className="flex gap-2">
+        <input
+          required
+          type="email"
+          placeholder="Email used at checkout"
+          value={email}
+          onChange={e => { setEmail(e.target.value); setState('idle'); }}
+          className="flex-1 h-10 px-3 text-[14px] rounded-field bg-paper border border-sand-strong placeholder:text-muted outline-none hover:border-muted focus:border-2 focus:border-focus"
+        />
+        <Btn disabled={state === 'checking'} type="submit">{state === 'checking' ? '…' : 'Restore'}</Btn>
+      </div>
+      {state === 'not_found' && <p className="text-[13px] text-rouge-text">No purchase found for that email.</p>}
+    </form>
+  );
+};
+
+const More: React.FC<{ adFree?: boolean; onAdFreeChange?: (v: boolean) => void }> = ({ adFree = false, onAdFreeChange }) => {
   const [page, setPage] = useState<Page>('menu');
+  const [buying, setBuying] = useState(false);
   const items: { id: Page; label: string; Icon: React.FC<{ size?: number; strokeWidth?: number }> }[] = [
     { id: 'contact', label: 'Contact', Icon: Mail },
     { id: 'rules', label: 'Game rules', Icon: BookOpen },
@@ -111,6 +152,31 @@ const More: React.FC = () => {
         {page === 'menu' ? (
           <>
             <ScreenTitle>More</ScreenTitle>
+            <div className="mb-4 rounded-card border border-sand bg-paper p-4">
+              <div className="flex items-center gap-3">
+                {adFree ? (
+                  <>
+                    <Check size={20} strokeWidth={1.5} className="text-rouge-display shrink-0" />
+                    <div className="flex-1">
+                      <div className="font-medium">Ad-free</div>
+                      <div className="text-[13px] text-muted">No more ads or bonus rounds. Thank you!</div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles size={20} strokeWidth={1.5} className="text-rouge-display shrink-0" />
+                    <div className="flex-1">
+                      <div className="font-medium">Remove ads</div>
+                      <div className="text-[13px] text-muted">One-time, €1.95 — no more ads between levels.</div>
+                    </div>
+                    <Btn variant="primary" disabled={buying} onClick={() => { setBuying(true); startAdFreeCheckout(); }}>
+                      {buying ? '…' : '€1.95'}
+                    </Btn>
+                  </>
+                )}
+              </div>
+              {!adFree && <RestorePurchase onRestored={() => onAdFreeChange?.(true)} />}
+            </div>
             <ul className="bg-paper border border-sand rounded-card divide-y divide-sand overflow-hidden">
               {items.map(({ id, label, Icon }) => (
                 <li key={id}>

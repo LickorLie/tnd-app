@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import FullscreenAd from './components/FullscreenAd';
+import BonusRoundAd from './components/BonusRoundAd';
 import ShareMenu from './components/ShareMenu';
 import AgeGate from './components/AgeGate';
 import TabBar, { Tab } from './components/TabBar';
@@ -15,6 +16,8 @@ import { GameLevel, GameTheme, Player, Question } from './types';
 import { selectQuestion, resetSeenQuestions, getSeenQuestions, setSeenQuestions } from './utils/questionSelector';
 import { loadGame, saveGame, clearGame } from './utils/gameSession';
 import CookieBanner from './components/CookieBanner';
+import { isAdFree } from './utils/adFree';
+import { confirmAdFreeFromUrl } from './utils/checkout';
 
 const restored = loadGame();
 if (restored) setSeenQuestions(restored.seen);
@@ -25,7 +28,9 @@ const App: React.FC = () => {
   const [ageConfirmed, setAgeConfirmed] = useState<boolean>(() => {
     try { return localStorage.getItem('age_confirmed') === '1'; } catch { return false; }
   });
-  const [showInitialAd, setShowInitialAd] = useState(!restored);
+  const [adFree, setAdFreeFlag] = useState(isAdFree());
+  const [showInitialAd, setShowInitialAd] = useState(!restored && !isAdFree());
+  useEffect(() => { confirmAdFreeFromUrl().then(() => setAdFreeFlag(isAdFree())); }, []);
   const [gameType, setGameType] = useState<'truth' | 'dare' | null>(restored?.gameType ?? null);
   const [currentQuestion, setCurrentQuestion] = useState<Question | null>(restored?.currentQuestion ?? null);
   const [players, setPlayers] = useState<Player[]>(() => {
@@ -40,6 +45,8 @@ const App: React.FC = () => {
   const [place, setPlace, placeCtl] = usePlace();
   const [newDeals, markDealsSeen] = useNewDeals();
   const [levelToast, setLevelToast] = useState<GameLevel | null>(null);
+  const [pendingLevel, setPendingLevel] = useState<GameLevel | null>(null);
+  const [bonusActorIndex, setBonusActorIndex] = useState<number>(0);
   const [showHeadsUp, setShowHeadsUp] = useState<boolean>(() => { try { return localStorage.getItem('headsup_seen') !== '1'; } catch { return true; } });
   const [gameLevel, setGameLevel] = useState<GameLevel>(restored?.gameLevel ?? 'Sweet');
   const [gameTheme, setGameTheme] = useState<GameTheme>(restored?.gameTheme ?? 'friends');
@@ -57,39 +64,54 @@ const App: React.FC = () => {
   }, [players, currentPlayerIndex, gameLevel, gameTheme, gameStartTime, isGameActive, gameType, currentQuestion, showThemeSelection]);
   const [timerStarted, setTimerStarted] = useState<boolean>(false);
   useEffect(() => {
-    if (isGameActive && gameStartTime) {
+    // Terwijl een bonus-ronde loopt (of er al eentje op de plank ligt), niet opnieuw checken.
+    if (isGameActive && gameStartTime && !pendingLevel) {
       const checkGameLevel = () => {
         const timeElapsed = Date.now() - gameStartTime;
-        // console.log("Time Elapsed:",timeElapsed)
-        const allPlayersAnsweredTwice = players.every(p => p.questionsAnswered >= 2);
-        const allPlayersAnsweredThrice = players.every(p => p.questionsAnswered >= 5);
-        const allPlayersAnsweredFour = players.every(p => p.questionsAnswered >= 8);
-        if ((timeElapsed >= 20 * 60 * 1000 || allPlayersAnsweredTwice) && gameLevel === 'Sweet') {
-          setGameLevel('Sexy');
-          setLevelToast('Sexy');
-          
-          track('level_up', { level: 'Sexy', theme: gameTheme });
-        } else if ((timeElapsed >= 40 * 60 * 1000 || allPlayersAnsweredThrice) && gameLevel === 'Sexy') {
-          setGameLevel('Spicy');
-          setLevelToast('Spicy');
-          
-          track('level_up', { level: 'Spicy', theme: gameTheme });
-        } else if ((timeElapsed >= 60 * 60 * 1000 || allPlayersAnsweredFour) && gameLevel === 'Spicy') {
-          setGameLevel('Wet & Wild');
-          setLevelToast('Wet & Wild');
-          
-          track('level_up', { level: 'Wet & Wild', theme: gameTheme });
+        const answered = (n: number) => players.every(p => p.questionsAnswered >= n);
+        let next: GameLevel | null = null;
+        if ((timeElapsed >= 15 * 60 * 1000 || answered(2)) && gameLevel === 'Sweet') next = 'Hot';
+        else if ((timeElapsed >= 30 * 60 * 1000 || answered(4)) && gameLevel === 'Hot') next = 'Sexy';
+        else if ((timeElapsed >= 45 * 60 * 1000 || answered(6)) && gameLevel === 'Sexy') next = 'Spicy';
+        else if ((timeElapsed >= 60 * 60 * 1000 || answered(8)) && gameLevel === 'Spicy') next = 'Wet & Wild';
+        if (next) {
+          // Advertenties alleen voor wie niet voor ad-free betaalde; level-up gaat dan direct door.
+          if (isAdFree()) {
+            setGameLevel(next);
+            setLevelToast(next);
+            track('level_up', { level: next, theme: gameTheme, ad_free: true });
+          } else {
+            setBonusActorIndex(currentPlayerIndex);
+            setPendingLevel(next);
+          }
         }
       };
 
       const interval = setInterval(checkGameLevel, 1000);
       return () => clearInterval(interval);
     }
-  }, [isGameActive, gameStartTime, players, gameLevel,players.length]);
+  }, [isGameActive, gameStartTime, players, gameLevel, players.length, pendingLevel, currentPlayerIndex, gameTheme]);
+
+  const handleBonusRoundComplete = (penalty: 'none' | 'pass' | 'drink') => {
+    if (!pendingLevel) return;
+    if (penalty === 'pass') {
+      setPlayers(prev => {
+        const next = [...prev];
+        if (next[bonusActorIndex]) next[bonusActorIndex] = { ...next[bonusActorIndex], passesLeft: Math.max(0, next[bonusActorIndex].passesLeft - 1) };
+        return next;
+      });
+    }
+    track('level_up', { level: pendingLevel, theme: gameTheme, penalty });
+    setGameLevel(pendingLevel);
+    setLevelToast(pendingLevel);
+    setPendingLevel(null);
+  };
 
   useEffect(() => {
     let timer: NodeJS.Timeout;
-    if (isGameActive && currentQuestion && timerStarted && gameType === 'dare') {
+    // Pauzeert tijdens een level-up bonus-ronde/ad: anders loopt de countdown
+    // onzichtbaar door en is de speler alweer bij een nieuwe vraag zodra de ad stopt.
+    if (isGameActive && currentQuestion && timerStarted && gameType === 'dare' && !pendingLevel) {
       timer = setInterval(() => {
         setCountdown(prev => {
           if (prev <= 1) {
@@ -101,7 +123,7 @@ const App: React.FC = () => {
       }, 1000);
     }
     return () => clearInterval(timer);
-  }, [isGameActive, currentQuestion, timerStarted, gameType,players]);
+  }, [isGameActive, currentQuestion, timerStarted, gameType, players, pendingLevel]);
 
   // Spelers onthouden op dit apparaat (alleen naam, geslacht, geaardheid)
   useEffect(() => {
@@ -204,6 +226,7 @@ const App: React.FC = () => {
     setIsGameActive(false);
     setGameStartTime(null);
     setGameLevel('Sweet');
+    setPendingLevel(null);
     setCurrentPlayerIndex(0);
     setTimerStarted(false);
     setPlayers(prevPlayers => 
@@ -266,8 +289,13 @@ const App: React.FC = () => {
     );
   }
 
-  if (showInitialAd) {
+  if (showInitialAd && !adFree) {
     return <FullscreenAd onComplete={() => setShowInitialAd(false)} />;
+  }
+
+  if (pendingLevel) {
+    const actor = players[bonusActorIndex] ?? players[currentPlayerIndex];
+    return <BonusRoundAd level={pendingLevel} actor={actor} players={players} onComplete={handleBonusRoundComplete} />;
   }
 
   const inGame = isGameActive && !!gameType && !!currentQuestion;
@@ -330,7 +358,7 @@ const App: React.FC = () => {
         {activeTab === 'play' && renderPlay()}
         {activeTab === 'social' && <Social place={place} onPlace={setPlace} ctl={placeCtl} />}
         {activeTab === 'deals' && <Deals place={place} onPlace={setPlace} ctl={placeCtl} />}
-        {activeTab === 'more' && <More />}
+        {activeTab === 'more' && <More adFree={adFree} onAdFreeChange={setAdFreeFlag} />}
       </main>
 
       <CookieBanner />
@@ -343,8 +371,9 @@ const App: React.FC = () => {
         <ul className="space-y-2.5 text-[15px] mb-5">
           <li><b>Truth 🤭</b> <span className="text-muted">Answer honestly.</span></li>
           <li><b>Dare 😈</b> <span className="text-muted">Go all in, or use a pass or joker.</span></li>
-          <li><b>2 passes, 1 joker</b> <span className="text-muted">per player. No is a full answer.</span></li>
-          <li><b>Levels</b> <span className="text-muted">Sweet 🍒 → Sexy 🍑 → Spicy 🥵 → Wet &amp; Wild 💦</span></li>
+          <li><b>1 joker</b> <span className="text-muted">per player, free to use, no consequence.</span></li>
+          <li><b>2 passes</b> <span className="text-muted">per player — but a pass always costs a shot 🥃 or something else mind-expanding.</span></li>
+          <li><b>Levels</b> <span className="text-muted">Sweet 🍒 → Hot 🌶️ → Sexy 🍑 → Spicy 🥵 → Wet &amp; Wild 💦</span></li>
           <li><b>Consent</b> <span className="text-muted">Agree on a safeword. Anyone can stop at any time.</span></li>
         </ul>
         <Btn variant="primary" full onClick={handleStartGameAfterRules}>Let's play</Btn>

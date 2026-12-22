@@ -186,7 +186,7 @@ const GameScreen: React.FC<Props> = ({
       </Sheet>
 
       <Sheet open={sheet === 'pass'} onClose={() => setSheet(null)} title="Pass?">
-        <p className="text-muted mb-4">No is a full answer. The group may think of a small, sweet alternative for you 😏</p>
+        <p className="text-muted mb-4">No is a full answer — but it costs you a shot 🥃 or something else mind-expanding.</p>
         <div className="flex gap-2">
           <Btn className="flex-1" onClick={() => setSheet(null)}>Cancel</Btn>
           <Btn variant="primary" className="flex-1" onClick={() => { setSheet(null); onPass(); }}>Use pass</Btn>

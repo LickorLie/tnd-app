@@ -11,8 +11,8 @@
   --accent:#D01A45; --accent-hover:#D01A45; --accent-pressed:#B8173D; --on-accent:#F6EBDD;
   --accent-display:#E11D48; --accent-text:#FF6B8A; --accent-soft:#401124; --on-soft:#F7C6C0;
   --focus:#F7C6C0; --ok:#F7C6C0; --scrim:rgba(8,3,6,.72);
-  --level-1:#866167; --level-2:#F7C6C0; --level-3:#E11D48; --level-4:#FF3B6B;
-  --level-4-glow:0 0 10px rgba(255,59,107,.7); --level-track:#4B323D;
+  --level-1:#866167; --level-2:#C98A8F; --level-3:#F7C6C0; --level-4:#E11D48; --level-5:#FF3B6B;
+  --level-5-glow:0 0 10px rgba(255,59,107,.7); --level-track:#4B323D;
   --r-card:18px; --r-btn:12px; --r-field:10px;
   --shadow-card:0 0 0 1px rgba(246,235,221,.14), 0 18px 40px -18px rgba(0,0,0,.6);
   --shadow-sheet:0 -12px 48px -12px rgba(0,0,0,.7);
@@ -31,8 +31,8 @@
   --accent:#C43D5C; --accent-hover:#B03450; --accent-pressed:#A82F4D; --on-accent:#FBF4EC;
   --accent-display:#C43D5C; --accent-text:#A82F4D; --accent-soft:#F3D3CF; --on-soft:#2B1424;
   --focus:#17484B; --ok:#17484B; --scrim:rgba(43,20,36,.45);
-  --level-1:#E39EA7; --level-2:#D26A7E; --level-3:#C43D5C; --level-4:#2B1424;
-  --level-4-glow:none; --level-track:#E2D9D4;
+  --level-1:#E39EA7; --level-2:#DA879A; --level-3:#D26A7E; --level-4:#C43D5C; --level-5:#2B1424;
+  --level-5-glow:none; --level-track:#E2D9D4;
   --r-card:24px; --r-btn:16px; --r-field:12px;
   --shadow-card:0 1px 2px rgba(43,20,36,.06), 0 12px 32px -12px rgba(43,20,36,.16);
   --shadow-sheet:0 -8px 40px -12px rgba(43,20,36,.28);
@@ -71,7 +71,7 @@ input, textarea, select { font-size: 16px; } /* voorkomt inzoomen op iOS */
 :root[data-theme="silk"] .toast { background: var(--surface-raised); color: var(--text); border: 1px solid var(--line-strong); }
 :root[data-theme="silk"] .toast { background: var(--text); color: var(--bg); border-color: transparent; }
 .tab-glow { box-shadow: none; }
-.glow-lvl4 { box-shadow: var(--level-4-glow); }
+.glow-lvl5 { box-shadow: var(--level-5-glow); }
 .theme-fade, .theme-fade * { transition: background-color .25s, color .25s, border-color .25s !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }

@@ -112,10 +112,10 @@ export const Toggle: React.FC<{ checked: boolean; onChange: (v: boolean) => void
   </button>
 );
 
-export const LEVELS: GameLevel[] = ['Sweet', 'Sexy', 'Spicy', 'Wet & Wild'];
-export const LEVEL_EMOJI: Record<GameLevel, string> = { Sweet: '🍒', Sexy: '🍑', Spicy: '🥵', 'Wet & Wild': '💦' };
-export const LEVEL_BG = ['bg-lvl-1', 'bg-lvl-2', 'bg-lvl-3', 'bg-lvl-4'];
-export const LEVEL_VAR = ['var(--level-1)', 'var(--level-2)', 'var(--level-3)', 'var(--level-4)'];
+export const LEVELS: GameLevel[] = ['Sweet', 'Hot', 'Sexy', 'Spicy', 'Wet & Wild'];
+export const LEVEL_EMOJI: Record<GameLevel, string> = { Sweet: '🍒', Hot: '🌶️', Sexy: '🍑', Spicy: '🥵', 'Wet & Wild': '💦' };
+export const LEVEL_BG = ['bg-lvl-1', 'bg-lvl-2', 'bg-lvl-3', 'bg-lvl-4', 'bg-lvl-5'];
+export const LEVEL_VAR = ['var(--level-1)', 'var(--level-2)', 'var(--level-3)', 'var(--level-4)', 'var(--level-5)'];
 
 export const LevelBar: React.FC<{ level: GameLevel; className?: string }> = ({ level, className = '' }) => {
   const idx = LEVELS.indexOf(level);
@@ -123,13 +123,13 @@ export const LevelBar: React.FC<{ level: GameLevel; className?: string }> = ({ l
   const glows = document.documentElement.dataset.theme !== 'silk';
   return (
     <div className={`flex items-center gap-2 ${className}`}>
-      <div className="flex gap-1 w-24">
+      <div className="flex gap-1 w-28">
         {LEVELS.map((_, i) => (
           <span key={i} className="relative flex-1 h-1 rounded-full bg-lvl-track overflow-hidden">
             {i <= idx && (
               <motion.span
                 key={i === idx ? level : 'f'}
-                className={`absolute inset-0 rounded-full origin-left ${LEVEL_BG[i]} ${i === 3 ? 'glow-lvl4' : ''}`}
+                className={`absolute inset-0 rounded-full origin-left ${LEVEL_BG[i]} ${i === LEVELS.length - 1 ? 'glow-lvl5' : ''}`}
                 initial={i === idx && !reduce ? { scaleX: 0 } : false}
                 animate={{ scaleX: 1 }}
                 transition={{ duration: dur.bar, ease: ease.silk }}
