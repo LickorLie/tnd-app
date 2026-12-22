@@ -1,5 +1,7 @@
-// Lopend spel bewaren in DIT tabblad (sessionStorage), zodat per ongeluk verversen
-// de voortgang niet kost. Vervalt na 3 uur zonder activiteit of als het tabblad sluit.
+// Lopend spel bewaren (localStorage, niet sessionStorage) zodat zowel een per ongeluk
+// ververste pagina als een redirect naar Stripe (ad-free checkout) en terug de voortgang
+// niet kost — sessionStorage is per tab/origin en overleeft zo'n externe redirect niet
+// betrouwbaar. Vervalt na 3 uur zonder activiteit.
 import { GameLevel, GameTheme, Player, Question } from '../types';
 
 const KEY = 'game_session_v1';
@@ -21,14 +23,14 @@ export type GameSnapshot = {
 
 export const loadGame = (): GameSnapshot | null => {
   try {
-    const s = JSON.parse(sessionStorage.getItem(KEY) || 'null') as GameSnapshot | null;
-    if (!s || Date.now() - s.savedAt > MAX_IDLE_MS) { sessionStorage.removeItem(KEY); return null; }
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null') as GameSnapshot | null;
+    if (!s || Date.now() - s.savedAt > MAX_IDLE_MS) { localStorage.removeItem(KEY); return null; }
     return s;
   } catch { return null; }
 };
 
 export const saveGame = (s: Omit<GameSnapshot, 'savedAt'>) => {
-  try { sessionStorage.setItem(KEY, JSON.stringify({ ...s, savedAt: Date.now() })); } catch { /* ignore */ }
+  try { localStorage.setItem(KEY, JSON.stringify({ ...s, savedAt: Date.now() })); } catch { /* ignore */ }
 };
 
-export const clearGame = () => { try { sessionStorage.removeItem(KEY); } catch { /* ignore */ } };
+export const clearGame = () => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } };

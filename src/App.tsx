@@ -109,7 +109,9 @@ const App: React.FC = () => {
 
   useEffect(() => {
     let timer: NodeJS.Timeout;
-    if (isGameActive && currentQuestion && timerStarted && gameType === 'dare') {
+    // Pauzeert tijdens een level-up bonus-ronde/ad: anders loopt de countdown
+    // onzichtbaar door en is de speler alweer bij een nieuwe vraag zodra de ad stopt.
+    if (isGameActive && currentQuestion && timerStarted && gameType === 'dare' && !pendingLevel) {
       timer = setInterval(() => {
         setCountdown(prev => {
           if (prev <= 1) {
@@ -121,7 +123,7 @@ const App: React.FC = () => {
       }, 1000);
     }
     return () => clearInterval(timer);
-  }, [isGameActive, currentQuestion, timerStarted, gameType,players]);
+  }, [isGameActive, currentQuestion, timerStarted, gameType, players, pendingLevel]);
 
   // Spelers onthouden op dit apparaat (alleen naam, geslacht, geaardheid)
   useEffect(() => {
@@ -369,7 +371,8 @@ const App: React.FC = () => {
         <ul className="space-y-2.5 text-[15px] mb-5">
           <li><b>Truth 🤭</b> <span className="text-muted">Answer honestly.</span></li>
           <li><b>Dare 😈</b> <span className="text-muted">Go all in, or use a pass or joker.</span></li>
-          <li><b>2 passes, 1 joker</b> <span className="text-muted">per player. No is a full answer.</span></li>
+          <li><b>1 joker</b> <span className="text-muted">per player, free to use, no consequence.</span></li>
+          <li><b>2 passes</b> <span className="text-muted">per player — but a pass always costs a shot 🥃 or something else mind-expanding.</span></li>
           <li><b>Levels</b> <span className="text-muted">Sweet 🍒 → Hot 🌶️ → Sexy 🍑 → Spicy 🥵 → Wet &amp; Wild 💦</span></li>
           <li><b>Consent</b> <span className="text-muted">Agree on a safeword. Anyone can stop at any time.</span></li>
         </ul>
