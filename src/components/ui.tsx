@@ -55,20 +55,23 @@ export function Segmented<T extends string>({
   small?: boolean;
 }) {
   return (
-    <div className="inline-flex rounded-btn overflow-hidden border border-sand-strong bg-paper">
-      {options.map(o => (
-        <button
-          key={o.value}
-          type="button"
-          aria-pressed={o.value === value}
-          onClick={() => onChange(o.value)}
-          className={`${small ? 'px-3 py-1.5 text-sm' : 'px-4 py-2.5 text-[15px]'} font-medium transition duration-[120ms] focus-visible:outline-offset-[-2px] disabled:opacity-40 ${
-            o.value === value ? 'bg-ink text-cream' : 'text-ink hover:bg-paper-hover'
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
+    <div className="inline-flex gap-1.5 rounded-btn border border-sand-strong bg-paper p-1">
+      {options.map(o => {
+        const active = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(o.value)}
+            className={`${small ? 'px-3 py-1.5 text-sm' : 'px-4 py-2.5 text-[15px]'} rounded-lg font-medium transition duration-[120ms] active:scale-[0.97] focus-visible:outline-offset-[-2px] disabled:opacity-40 ${
+              active ? 'bg-rouge text-rouge-ink shadow-lift' : 'text-muted hover:bg-paper-hover hover:text-ink'
+            }`}
+          >
+            {o.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
