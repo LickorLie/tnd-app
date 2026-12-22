@@ -4,6 +4,7 @@ import { ExternalLink, X } from 'lucide-react';
 import { supabase } from '../utils/supabase';
 import { SponsorCard, Wordmark } from './ui';
 import { track } from '../utils/analytics';
+import { startAdFreeCheckout } from '../utils/checkout';
 
 interface FullscreenAdProps {
   onComplete: () => void;
@@ -97,6 +98,11 @@ const FullscreenAd: React.FC<FullscreenAdProps> = ({ onComplete }) => {
                 </SponsorCard>
               </a>
             )}
+          </div>
+          <div className="flex justify-center pb-5">
+            <button onClick={startAdFreeCheckout} className="text-[13px] text-muted underline underline-offset-2">
+              Geen advertenties meer? Betaal nu €1,95
+            </button>
           </div>
         </motion.div>
       )}

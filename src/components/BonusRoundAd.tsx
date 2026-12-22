@@ -132,7 +132,7 @@ const BonusRoundAd: React.FC<BonusRoundAdProps> = ({ level, actor, players, onCo
         )}
 
         <button onClick={startAdFreeCheckout} className="text-[13px] text-muted underline underline-offset-2">
-          Never see this again — remove ads for €1.95
+          Geen advertenties meer? Betaal nu €1,95
         </button>
       </div>
     </motion.div>
