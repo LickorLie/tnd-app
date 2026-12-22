@@ -10,7 +10,7 @@ export default {
         rouge: 'var(--accent)', 'rouge-hover': 'var(--accent-hover)', 'rouge-pressed': 'var(--accent-pressed)', 'rouge-ink': 'var(--on-accent)',
         'rouge-display': 'var(--accent-display)', 'rouge-text': 'var(--accent-text)',
         blush: 'var(--accent-soft)', 'on-soft': 'var(--on-soft)', focus: 'var(--focus)', ok: 'var(--ok)',
-        'lvl-1': 'var(--level-1)', 'lvl-2': 'var(--level-2)', 'lvl-3': 'var(--level-3)', 'lvl-4': 'var(--level-4)', 'lvl-track': 'var(--level-track)',
+        'lvl-1': 'var(--level-1)', 'lvl-2': 'var(--level-2)', 'lvl-3': 'var(--level-3)', 'lvl-4': 'var(--level-4)', 'lvl-5': 'var(--level-5)', 'lvl-track': 'var(--level-track)',
         'sponsor-bg': 'var(--sponsor-bg)', 'sponsor-text': 'var(--sponsor-text)', 'sponsor-muted': 'var(--sponsor-muted)', 'sponsor-line': 'var(--sponsor-line)',
       },
       fontFamily: {

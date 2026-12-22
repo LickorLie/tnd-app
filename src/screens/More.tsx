@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { ChevronRight, ChevronLeft, Mail, BookOpen, ShieldCheck, Lock, Palette, AlertCircle } from 'lucide-react';
+import { ChevronRight, ChevronLeft, Mail, BookOpen, ShieldCheck, Lock, Palette, AlertCircle, Sparkles, Check } from 'lucide-react';
 import { getLookPref, setLookPref, LookPref } from '../utils/theme';
 import { supabase } from '../utils/supabase';
 import { track } from '../utils/analytics';
 import { Btn, ScreenTitle, Segmented } from '../components/ui';
+import { startAdFreeCheckout } from '../utils/checkout';
 
 type Page = 'menu' | 'contact' | 'rules' | 'adults' | 'privacy' | 'look';
 
@@ -44,7 +45,7 @@ const Rules: React.FC = () => (
       ['Pass', 'You have two. No is a full answer; the group may think of a sweet alternative.'],
       ['Joker', 'One per game. Skip any card, no questions asked.'],
       ['Timer', 'Some dares have a timer. Start it when you are ready.'],
-      ['Levels', 'Sweet 🍒 → Sexy 🍑 → Spicy 🥵 → Wet & Wild 💦. The game gets bolder as you play.'],
+      ['Levels', 'Sweet 🍒 → Hot 🌶️ → Sexy 🍑 → Spicy 🥵 → Wet & Wild 💦. The game gets bolder as you play.'],
       ['Consent', 'Only if you both want to. Anyone can stop at any time. Agree on a safeword before you start.'],
     ].map(([t, d]) => (
       <div key={t} className="border-b border-sand pb-3"><h3 className="font-serif text-[22px] t-display">{t}</h3><p className="text-muted">{d}</p></div>
@@ -95,8 +96,9 @@ const Look: React.FC = () => {
   );
 };
 
-const More: React.FC = () => {
+const More: React.FC<{ adFree?: boolean }> = ({ adFree = false }) => {
   const [page, setPage] = useState<Page>('menu');
+  const [buying, setBuying] = useState(false);
   const items: { id: Page; label: string; Icon: React.FC<{ size?: number; strokeWidth?: number }> }[] = [
     { id: 'contact', label: 'Contact', Icon: Mail },
     { id: 'rules', label: 'Game rules', Icon: BookOpen },
@@ -111,6 +113,28 @@ const More: React.FC = () => {
         {page === 'menu' ? (
           <>
             <ScreenTitle>More</ScreenTitle>
+            <div className="mb-4 rounded-card border border-sand bg-paper p-4 flex items-center gap-3">
+              {adFree ? (
+                <>
+                  <Check size={20} strokeWidth={1.5} className="text-rouge-display shrink-0" />
+                  <div className="flex-1">
+                    <div className="font-medium">Ad-free</div>
+                    <div className="text-[13px] text-muted">No more ads or bonus rounds. Thank you!</div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <Sparkles size={20} strokeWidth={1.5} className="text-rouge-display shrink-0" />
+                  <div className="flex-1">
+                    <div className="font-medium">Remove ads</div>
+                    <div className="text-[13px] text-muted">One-time, €1.95 — no more ads between levels.</div>
+                  </div>
+                  <Btn variant="primary" disabled={buying} onClick={() => { setBuying(true); startAdFreeCheckout(); }}>
+                    {buying ? '…' : '€1.95'}
+                  </Btn>
+                </>
+              )}
+            </div>
             <ul className="bg-paper border border-sand rounded-card divide-y divide-sand overflow-hidden">
               {items.map(({ id, label, Icon }) => (
                 <li key={id}>
