@@ -42,8 +42,8 @@ const Rules: React.FC = () => (
     {[
       ['Truth 🤭', 'Answer honestly. The whole truth, nothing but the truth.'],
       ['Dare 😈', 'Do it with full commitment, or use a pass or joker.'],
-      ['Pass', 'You have two. No is a full answer; the group may think of a sweet alternative.'],
-      ['Joker', 'One per game. Skip any card, no questions asked.'],
+      ['Pass', 'You have two. No is a full answer — but it costs you a shot 🥃 or something else mind-expanding.'],
+      ['Joker', 'One per game, free to use. Skip any card, no questions asked, no consequence.'],
       ['Timer', 'Some dares have a timer. Start it when you are ready.'],
       ['Levels', 'Sweet 🍒 → Hot 🌶️ → Sexy 🍑 → Spicy 🥵 → Wet & Wild 💦. The game gets bolder as you play.'],
       ['Consent', 'Only if you both want to. Anyone can stop at any time. Agree on a safeword before you start.'],
