@@ -38,7 +38,7 @@ const Empty: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 /* ---------- Agenda ---------- */
-type EventRow = { id: string; title: string; starts_at: string; city: string | null; country: string | null; region: string | null; venue: string | null; category: string | null; url: string | null; featured: boolean; lat: number | null; lng: number | null; spice_level?: number | null; description?: string | null };
+type EventRow = { id: string; title: string; starts_at: string; city: string | null; country: string | null; region: string | null; venue: string | null; category: string | null; url: string | null; featured: boolean; lat: number | null; lng: number | null; spice_level?: number | null; description?: string | null; image_url?: string | null };
 
 /* Spice-schaal: hoe centraal "play" staat op een feest */
 const SPICE: Record<1 | 2 | 3, { label: string; text: string }> = {
@@ -100,13 +100,22 @@ const Agenda: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceC
         </>
       ) : (
         <ul className="divide-y divide-sand">
-          {list.map(e => {
+          {list.map((e, i) => {
             const km = itemDistance(e, place);
             const d = new Date(e.starts_at);
             const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
             const lvl = spiceOf(e);
+            const monthLabel = d.toLocaleDateString('en', { month: 'long', year: 'numeric' });
+            const prevMonthLabel = i > 0 ? new Date(list[i - 1].starts_at).toLocaleDateString('en', { month: 'long', year: 'numeric' }) : null;
+            const showMonth = monthLabel !== prevMonthLabel;
             return (
-              <li key={e.id}>
+              <React.Fragment key={e.id}>
+                {showMonth && (
+                  <li className="sticky top-0 z-10 -mx-2 px-2 py-1.5 bg-paper/95 backdrop-blur-sm text-[12px] font-semibold uppercase tracking-wide text-rouge-text">
+                    {monthLabel}
+                  </li>
+                )}
+                <li>
                 <a
                   href={e.url || undefined}
                   target="_blank"
@@ -119,6 +128,11 @@ const Agenda: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceC
                     <b className="block text-[26px] text-rouge-display font-[550] tnum">{d.getDate()}</b>
                     <small className="text-[11px] uppercase text-muted font-sans">{d.toLocaleDateString('en', { month: 'short' })}</small>
                   </div>
+                  {e.image_url ? (
+                    <img src={e.image_url} alt="" className="w-14 h-14 rounded-btn object-cover shrink-0" />
+                  ) : (
+                    <span className="w-14 h-14 rounded-btn bg-blush shrink-0" />
+                  )}
                   <div className="flex-1">
                     <div className="font-semibold text-[16px]">{e.title} {e.featured && <Pill className="ml-1">Featured</Pill>}</div>
                     <div className="text-[13px] text-muted">
@@ -131,7 +145,8 @@ const Agenda: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceC
                   </div>
                   {e.url && <ExternalLink size={16} strokeWidth={1.5} className="text-muted mt-1" />}
                 </a>
-              </li>
+                </li>
+              </React.Fragment>
             );
           })}
         </ul>

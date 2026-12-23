@@ -30,6 +30,18 @@ P=[ # name, city, country, region, category, url, lat, lng, desc
 ("Landgoed De Zaar","Grubbenvorst (Venlo)","NL","Limburg","Club","https://dezaar.nl/",51.42,6.15,"Estate near Venlo for couples, single ladies and a select group of single men."),
 ("Striptopia","Amsterdam","NL","Noord-Holland","Party","https://www.melkweg.nl/nl/agenda/?q=striptopia",52.36,4.88,"Queer dance and performance party at Melkweg."),
 ("Fetish Club 78","Belgium","BE",None,"Club","https://fetishclub78.be/calendar/",None,None,"Volunteer-run BDSM association with play evenings."),
+("Swingersoase Ammerzoden","Ammerzoden","NL","Gelderland","Club","https://swingersoase.com/",51.78,5.23,"Couples club with gangbang and fetish themed nights."),
+("Mi-Noï Pecq","Pecq","BE","West-Vlaanderen","Club","https://mi-noi.be/",50.68,3.33,"Couples club near the French border."),
+("Devils & Angels","Susteren","NL","Limburg","Club","https://parenclub-devilsenangels.nl/",51.05,5.88,"Couples club open Wednesday to Sunday."),
+("Saunaclub Yin Yang","Roermond","NL","Limburg","Sauna","https://yinyang.nl/",51.2,5.99,"Sauna and couples club in Roermond."),
+("Kasteel Waterloo","Beesel","NL","Limburg","Club","https://kasteelwaterloo.nl/",51.26,6.07,"Couples club open Friday and Saturday."),
+("Saunaclub Le Grand","Zundert","NL","Noord-Brabant","Sauna","https://saunaclublegrand.nl/",51.47,4.65,"Sauna club near the Belgian border."),
+("Parenclub PartyPlayers","Lelystad","NL","Flevoland","Club","https://partyplayers.nl/",52.52,5.48,"Couples club open from Wednesday to Sunday."),
+("Azzurra Erotische sauna","Beuningen","NL","Gelderland","Sauna","https://azzurra.nl/",51.86,5.78,"Sauna with pool, jacuzzis and darkroom, LGBTIQ+-friendly."),
+("Shivaz","Gent","BE","Oost-Vlaanderen","Sauna","https://www.shivaz.be/",51.06,3.71,"Couples-only saunaclub with jazzy lounge and dress code after 22:00."),
+("Hedo","Halle","BE","Vlaams-Brabant","Club","https://hedoclub.com/",50.74,4.24,"Couples club open Friday and Saturday."),
+("Parenclub de Wilpenhof","Wilp","NL","Gelderland","Club","https://wilpenhof.nl/",52.21,6.1,"Couples club in Wilp."),
+("Only4you","Merbes-le-Château","BE","Henegouwen","Club","https://only4you.be/",50.29,4.17,"Couples club near the French border."),
 ]
 V={p[0]:p for p in P}
 E_=[ # venue, title, start local (bijgewerkt 7 dec 2026)
@@ -148,6 +160,11 @@ E_=[ # venue, title, start local (bijgewerkt 7 dec 2026)
 ('Crazyland','B.I.T.C.H. 25 Year Anniversary','2027-01-16 21:00','https://crazyland.org/events/b-i-t-c-h-16-01-2027/'),
 ('Caviar de la Nuit','Fascination','2027-01-23 20:00','https://www.caviardelanuit.com/events/fascination'),
 ('Caviar de la Nuit','Save the Date','2027-04-17 20:00','https://www.caviardelanuit.com/events/save-the-date-2'),
+('Swingersoase Ammerzoden','Nieuwjaars Feest','2027-01-02 20:00','https://swingersoase.com/nieuwjaars-feest-zaterdag-2-jan-2027/'),
+('Swingersoase Ammerzoden','Mega Gangbang Night','2027-01-08 20:00','https://swingersoase.com/3670-2/'),
+('Swingersoase Ammerzoden','Hollandse Gangbang Avond','2027-01-09 20:00','https://swingersoase.com/3672-2/'),
+('Swingersoase Ammerzoden','Dark Temptation','2027-01-16 20:00','https://swingersoase.com/3665-2/'),
+('Swingersoase Ammerzoden','Rouge Royale Gangbang Night','2027-01-23 20:00','https://swingersoase.com/rouge-royale-gangbang-night/'),
 ('Bornedries','Hoerenfuif','2026-12-25 19:00','https://www.bornedries.be/event/hoerenfuif-december/'),
 ('Bornedries','Newbie Night','2026-12-26 19:00','https://www.bornedries.be/event/newbie-night-december/'),
 ('Bornedries','Rewind','2026-12-27 15:00','https://www.bornedries.be/event/rewind-december-27/'),
@@ -207,7 +224,7 @@ out.append(",\n".join(f"({q(n)}, {q(c)}, {q(co)}, {q(r)}, {q(cat)}, {q(u)}, {q(d
 SPICE_VENUE={"Club Paradise":3,"Fun4Two":3,"Club Eroxx":3,"Bornedries":3,"Big Little Secrets":3,
  "Euphoria":2,"Caviar de la Nuit":2,"Wasteland":2,"Crazyland":2,"Kinky On The Beach":2,"Sauna Javali":2,
  "Stiletto-Club":2,"Madame Homard":2,"Be Privileged":2,"XOTIQ":2,"Striptopia":1,
- "Ultimate Dream":3,"Sameplace":2,"Club Luxoria":3,"Landgoed De Zaar":3,"Pleasure2gether":3,"Club Amai":3,"Club Organza":2,"Club Showboat":2,"Fata Morgana":2}  # 7 dec: laatste 6 = inschatting; 21 dec: Sameplace 2, Club Luxoria 3, Landgoed De Zaar 3 = inschatting, ter controle
+ "Ultimate Dream":3,"Sameplace":2,"Club Luxoria":3,"Landgoed De Zaar":3,"Pleasure2gether":3,"Club Amai":3,"Club Organza":2,"Club Showboat":2,"Fata Morgana":2,"Swingersoase Ammerzoden":3}  # 7 dec: laatste 6 = inschatting; 21 dec: Sameplace 2, Club Luxoria 3, Landgoed De Zaar 3 = inschatting, ter controle; 23 dec: Swingersoase 3 = inschatting (gangbang-gericht)
 # Korte info per locatie (feiten van de eigen site, 29 nov 2026; leeg = onbekend)
 INFO={
  "Fun4Two":"Couples & single ladies (some nights single men). Lingerie for her, boxers for him. All-inclusive.",
@@ -221,16 +238,54 @@ INFO={
  "Club Eroxx":"Adults only (18+); audience differs per event.",
 }
 INFO_TITLE={"Kinky Jungle":"Couples & single ladies, 18–45. No single men. Black, red or jungle print outfits. All-in drinks & bites. From €145/couple."}
+# Foto per locatie (og:image/logo van de eigen site, opgehaald 23 dec 2026; leeg = nog geen goede foto gevonden)
+IMAGE_VENUE={
+ "Club Le Baron":"https://www.clublebaron.nl/wp-content/uploads/2023/04/Le-Baron-We-Are-Open-300x300.jpg",
+ "Ultimate Dream":"https://www.ultimate-dream.nl/wp-content/uploads/2025/03/Ultimate-Dream-Swingersclub-Beek-en-Donk-Dans-3c.jpg",
+ "Fun4Two":"https://www.fun4two.nl/images/socials.png",
+ "Club Organza":"https://www.cluborganza.nl/wp-content/uploads/2025/10/logo_rood.png",
+ "Club Showboat":"https://files.cdn-files-a.com/uploads/12243355/800_6a88a08c96a8a.png",
+ "Sauna Javali":"https://www.saunajavali.nl/wp-content/uploads/2025/12/cropped-favicon-512x512-1-180x180.png",
+ "Club Paradise":"https://club-paradise.nl/wp-content/uploads/2018/05/cropped-Artboard-1-180x180.png",
+ "Sameplace":"https://sameplace.nl/wp-content/uploads/2022/03/regularnight-768x450.png",
+ "Eroroma":"https://eroroma.nl/templates/eroroma/images/logo.png",
+ "Stiletto-Club":"https://www.stiletto-club.nl/wp-content/uploads/2023/02/cropped-Stiletto_groter_homepagina-180x180.png",
+ "Kinky On The Beach":"https://www.kinkyonthebeach.eu/site/wp-content/uploads/2024/03/FBbanner.jpg",
+ "Crazyland":"https://crazyland.org/wp-content/uploads/2020/02/cropped-crazyland_app_icon-180x180.png",
+ "Wasteland":"https://www.wasteland.nl/wp-content/uploads/2020/10/1-Backstage-at-Wasteland-Amsterdam-with-Lotte-LaVey-and-Liane-Klein-Photography-by-Heinrich-von-Schimmer-3.jpg",
+ "Madame Homard":"https://madamehomard.nl/wp-content/uploads/2020/10/action-celebration-club-crowd-341858.png",
+ "Be Privileged":"https://www.beprivileged.nl/assets/img/og-be-privileged.jpg",
+ "Big Little Secrets":"https://biglittle-secrets.nl/content/uploads/2021/11/BLS-free-love.jpg",
+ "Caviar de la Nuit":"https://www.caviardelanuit.com/assets/caviar_logo_share.png",
+ "Club Eroxx":"https://www.eroxx.be/storage/seo/9rML4StWEdcxRoJQ1R6eeZ2FEQeRG8kuDtJ6zGEW.png",
+ "Bornedries":"https://4fda233a.delivery.rocketcdn.me/wp-content/uploads/2021/11/ClubPost.jpg",
+ "Landgoed De Zaar":"https://dezaar.nl/accounts/styles/user_styles/account106/custom1/assets/media/favicon/apple-touch-icon.png",
+ "Striptopia":"https://www.melkweg.nl/images/melkweg-og-image.jpg",
+ "Fetish Club 78":"https://fetishclub78.be/wp-content/uploads/2020/10/cropped-FC78-logo-zwarte-achtergrond-180x180.png",
+ "Swingersoase Ammerzoden":"https://erotischeparties.nl/wp-content/uploads/2022/11/cropped-oase9.jpg",
+ "Mi-Noï Pecq":"https://erotischeparties.nl/wp-content/uploads/2022/11/minoi-club-libertin-71.jpg",
+ "Devils & Angels":"https://erotischeparties.nl/wp-content/uploads/2022/11/DSC_7507-768x555-1.jpg",
+ "Saunaclub Yin Yang":"https://erotischeparties.nl/wp-content/uploads/2022/11/yinyang-entrance-2.jpg",
+ "Kasteel Waterloo":"https://erotischeparties.nl/wp-content/uploads/2022/11/KasteelWaterlooBAR.jpg",
+ "Saunaclub Le Grand":"https://erotischeparties.nl/wp-content/uploads/2022/11/Le-Grand-vooraanzicht.png",
+ "Parenclub PartyPlayers":"https://erotischeparties.nl/wp-content/uploads/2022/11/partyplayers-parenclub-lelystad.jpg",
+ "Azzurra Erotische sauna":"https://erotischeparties.nl/wp-content/uploads/2023/03/Scherm\u00adafbeelding-2023-03-16-om-20.40.36-resized.png",
+ "Shivaz":"https://erotischeparties.nl/wp-content/uploads/2022/11/shivazLoungeBar_gr.jpg",
+ "Hedo":"https://erotischeparties.nl/wp-content/uploads/2022/11/079ec1_59cca85b3326433fb272e4e396636e45_mv2.jpg",
+ "Parenclub de Wilpenhof":"https://erotischeparties.nl/wp-content/uploads/2022/11/IMG_6067.webp",
+ "Only4you":"https://erotischeparties.nl/wp-content/uploads/2024/04/1037-1-scaled.jpg",
+ # Nog geen geschikte foto gevonden: Pleasure2gether, Club Luxoria, Club Amai, Euphoria, Acanthus, Fata Morgana
+}
 def spice(v,t):
     if t.startswith("Kinky Jungle"): return 2
     if v=="Euphoria" and t.startswith("Dark & Naked"): return 3
     if v=="Club Eroxx" and t.startswith("Topless Sunday"): return 2
     return SPICE_VENUE.get(v,2)  # onbekend: 2, melden ter controle
-out.append("insert into public.events (title, starts_at, venue, city, country, region, category, url, lat, lng, source, spice_level, description) values")
+out.append("insert into public.events (title, starts_at, venue, city, country, region, category, url, lat, lng, source, spice_level, description, image_url) values")
 rows=[]
 for v,t,s,u in sorted(E_,key=lambda x:x[2]):
     n,c,co,r,cat,_,la,ln,_ = V[v]
-    rows.append(f"({q(t)}, '{s}:00+01', {q(n)}, {q(c)}, {q(co)}, {q(r)}, {q(cat)}, {q(u)}, {q(la)}, {q(ln)}, 'bron', {spice(v,t)}, {q(INFO_TITLE.get(t.split(' IV')[0].split(' ')[0]+' '+t.split(' ')[1] if ' ' in t else t) or INFO.get(v))})")
+    rows.append(f"({q(t)}, '{s}:00+01', {q(n)}, {q(c)}, {q(co)}, {q(r)}, {q(cat)}, {q(u)}, {q(la)}, {q(ln)}, 'bron', {spice(v,t)}, {q(INFO_TITLE.get(t.split(' IV')[0].split(' ')[0]+' '+t.split(' ')[1] if ' ' in t else t) or INFO.get(v))}, {q(IMAGE_VENUE.get(v))})")
 out.append(",\n".join(rows)+";\n\ncommit;\n\nselect (select count(*) from public.places where source='bron') as plekken, (select count(*) from public.events where source='bron') as feesten, (select count(*) from public.events where source='bron' and spice_level is null) as zonder_spice;\n")
 open('supabase/2026-12-21_agenda_bronnen.sql','w').write("\n".join(out))
 print(len(P),"places",len(E_),"events")
