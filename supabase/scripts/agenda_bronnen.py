@@ -42,9 +42,14 @@ P=[ # name, city, country, region, category, url, lat, lng, desc
 ("Hedo","Halle","BE","Vlaams-Brabant","Club","https://hedoclub.com/",50.74,4.24,"Couples club open Friday and Saturday."),
 ("Parenclub de Wilpenhof","Wilp","NL","Gelderland","Club","https://wilpenhof.nl/",52.21,6.1,"Couples club in Wilp."),
 ("Only4you","Merbes-le-Château","BE","Henegouwen","Club","https://only4you.be/",50.29,4.17,"Couples club near the French border."),
+("Dark Odyssey","Baltimore","US","Maryland","Party","https://www.darkodyssey.com/",39.29,-76.61,"Touring weekend conferences on sexuality and kink education."),
+("The Eulenspiegel Society","New York City","US","New York","Club","https://www.tes.org/",40.71,-74.01,"Oldest BDSM/leather/fetish support and education group in the US."),
+("Society of Janus","San Francisco","US","California","Club","https://soj.org/",37.77,-122.42,"San Francisco-based kink/BDSM/leather support and education organization."),
+("Sea Mountain Inn","Desert Hot Springs","US","California","Club","https://www.seamountaininn.com/",33.96,-116.5,"Adults-only lifestyles spa resort."),
 ]
 V={p[0]:p for p in P}
 E_=[ # venue, title, start local (bijgewerkt 7 dec 2026)
+('Dark Odyssey','Winter Fire','2027-02-12 18:00','https://www.darkodyssey.com/winterfire/'),
 ('Fun4Two','Christmas Party','2026-12-26 18:00','https://www.fun4two.nl/fun4two-christmas-party_26.html'),
 ('Fun4Two','Swingers Sunday · Boxing Day Edition','2026-12-27 16:00','https://www.fun4two.nl/programma/index.html'),
 ('Fun4Two','NYE Glitter Ball','2026-12-31 21:00','https://www.fun4two.nl/fun4two-glitterball_26.html'),
@@ -274,7 +279,8 @@ IMAGE_VENUE={
  "Hedo":"https://erotischeparties.nl/wp-content/uploads/2022/11/079ec1_59cca85b3326433fb272e4e396636e45_mv2.jpg",
  "Parenclub de Wilpenhof":"https://erotischeparties.nl/wp-content/uploads/2022/11/IMG_6067.webp",
  "Only4you":"https://erotischeparties.nl/wp-content/uploads/2024/04/1037-1-scaled.jpg",
- # Nog geen geschikte foto gevonden: Pleasure2gether, Club Luxoria, Club Amai, Euphoria, Acanthus, Fata Morgana
+ "Sea Mountain Inn":"https://www.seamountaininn.com/wp-content/uploads/2019/11/seamountaininn_header.jpg",
+ # Nog geen geschikte foto gevonden: Pleasure2gether, Club Luxoria, Club Amai, Euphoria, Acanthus, Fata Morgana, Dark Odyssey, The Eulenspiegel Society, Society of Janus
 }
 def spice(v,t):
     if t.startswith("Kinky Jungle"): return 2

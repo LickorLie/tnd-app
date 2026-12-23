@@ -57,7 +57,11 @@ insert into public.places (name, city, country, region, category, url, descripti
 ('Shivaz', 'Gent', 'BE', 'Oost-Vlaanderen', 'Sauna', 'https://www.shivaz.be/', 'Couples-only saunaclub with jazzy lounge and dress code after 22:00.', '51.06', '3.71', 'bron'),
 ('Hedo', 'Halle', 'BE', 'Vlaams-Brabant', 'Club', 'https://hedoclub.com/', 'Couples club open Friday and Saturday.', '50.74', '4.24', 'bron'),
 ('Parenclub de Wilpenhof', 'Wilp', 'NL', 'Gelderland', 'Club', 'https://wilpenhof.nl/', 'Couples club in Wilp.', '52.21', '6.1', 'bron'),
-('Only4you', 'Merbes-le-Château', 'BE', 'Henegouwen', 'Club', 'https://only4you.be/', 'Couples club near the French border.', '50.29', '4.17', 'bron');
+('Only4you', 'Merbes-le-Château', 'BE', 'Henegouwen', 'Club', 'https://only4you.be/', 'Couples club near the French border.', '50.29', '4.17', 'bron'),
+('Dark Odyssey', 'Baltimore', 'US', 'Maryland', 'Party', 'https://www.darkodyssey.com/', 'Touring weekend conferences on sexuality and kink education.', '39.29', '-76.61', 'bron'),
+('The Eulenspiegel Society', 'New York City', 'US', 'New York', 'Club', 'https://www.tes.org/', 'Oldest BDSM/leather/fetish support and education group in the US.', '40.71', '-74.01', 'bron'),
+('Society of Janus', 'San Francisco', 'US', 'California', 'Club', 'https://soj.org/', 'San Francisco-based kink/BDSM/leather support and education organization.', '37.77', '-122.42', 'bron'),
+('Sea Mountain Inn', 'Desert Hot Springs', 'US', 'California', 'Club', 'https://www.seamountaininn.com/', 'Adults-only lifestyles spa resort.', '33.96', '-116.5', 'bron');
 
 insert into public.events (title, starts_at, venue, city, country, region, category, url, lat, lng, source, spice_level, description, image_url) values
 ('Massage evening', '2026-12-23 19:00:00+01', 'Pleasure2gether', 'Sittard', 'NL', 'Limburg', 'Club', 'https://www.pleasure2gether.nl/kalender.php', '51.01', '5.86', 'bron', 3, null, null),
@@ -215,6 +219,7 @@ insert into public.events (title, starts_at, venue, city, country, region, categ
 ('Your Birthday at BD', '2027-02-06 19:00:00+01', 'Bornedries', 'Sint-Truiden', 'BE', 'Limburg (BE)', 'Club', 'https://www.bornedries.be/event/jouw-verjaardag-in-bd-februari-zaterdag/', '50.82', '5.19', 'bron', 3, null, 'https://4fda233a.delivery.rocketcdn.me/wp-content/uploads/2021/11/ClubPost.jpg'),
 ('Kinky Paradise · Sweet Sins', '2027-02-06 20:00:00+01', 'Club Organza', 'Breukelen', 'NL', 'Utrecht', 'Club', 'https://www.cluborganza.nl/event/kinky-paradise-sweet-sins/', '52.17', '5.0', 'bron', 2, null, 'https://www.cluborganza.nl/wp-content/uploads/2025/10/logo_rood.png'),
 ('Rewind', '2027-02-07 15:00:00+01', 'Bornedries', 'Sint-Truiden', 'BE', 'Limburg (BE)', 'Club', 'https://www.bornedries.be/event/rewind-februari-7/', '50.82', '5.19', 'bron', 3, null, 'https://4fda233a.delivery.rocketcdn.me/wp-content/uploads/2021/11/ClubPost.jpg'),
+('Winter Fire', '2027-02-12 18:00:00+01', 'Dark Odyssey', 'Baltimore', 'US', 'Maryland', 'Party', 'https://www.darkodyssey.com/winterfire/', '39.29', '-76.61', 'bron', 2, null, null),
 ('F*ck Valentine', '2027-02-12 19:00:00+01', 'Bornedries', 'Sint-Truiden', 'BE', 'Limburg (BE)', 'Club', 'https://www.bornedries.be/event/fk-valentine/', '50.82', '5.19', 'bron', 3, null, 'https://4fda233a.delivery.rocketcdn.me/wp-content/uploads/2021/11/ClubPost.jpg'),
 ('F*ck Valentine', '2027-02-13 19:00:00+01', 'Bornedries', 'Sint-Truiden', 'BE', 'Limburg (BE)', 'Club', 'https://www.bornedries.be/event/fk-valentine-zaterdag/', '50.82', '5.19', 'bron', 3, null, 'https://4fda233a.delivery.rocketcdn.me/wp-content/uploads/2021/11/ClubPost.jpg'),
 ('Garlic Party', '2027-02-13 19:00:00+01', 'Club Eroxx', 'Balen', 'BE', 'Antwerpen', 'Club', 'https://eroxx.be/pages/events/1787', '51.17', '5.17', 'bron', 3, 'Adults only (18+); audience differs per event.', 'https://www.eroxx.be/storage/seo/9rML4StWEdcxRoJQ1R6eeZ2FEQeRG8kuDtJ6zGEW.png'),
