@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, Search } from 'lucide-react';
 
 /* Uitklaplijst waarin je ook kunt typen om te zoeken (werkt ook op iPhone,
@@ -16,6 +17,7 @@ const SearchSelect: React.FC<{
 }> = ({ label, value, options, onChange, placeholder = 'Search…' }) => {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
+  const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const current = options.find(o => o.value === value);
 
@@ -24,6 +26,15 @@ const SearchSelect: React.FC<{
     const close = (e: Event) => { if (box.current && !box.current.contains(e.target as Node)) { setOpen(false); setQ(''); } };
     document.addEventListener('pointerdown', close);
     return () => document.removeEventListener('pointerdown', close);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || !box.current) return;
+    const place = () => { if (box.current) { const r = box.current.getBoundingClientRect(); setPos({ top: r.bottom + 4, left: r.left, width: r.width }); } };
+    place();
+    window.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
+    return () => { window.removeEventListener('scroll', place, true); window.removeEventListener('resize', place); };
   }, [open]);
 
   const list = q ? options.filter(o => norm(o.label).includes(norm(q))) : options;
@@ -49,8 +60,8 @@ const SearchSelect: React.FC<{
           <ChevronDown size={18} strokeWidth={1.75} className={`transition ${open ? 'rotate-180' : ''}`} />
         </button>
       </div>
-      {open && (
-        <ul role="listbox" className="absolute z-20 left-0 right-0 mt-1 max-h-60 overflow-y-auto rounded-field bg-paper border border-sand-strong shadow-lg py-1">
+      {open && pos && createPortal(
+        <ul role="listbox" className="fixed z-50 max-h-60 overflow-y-auto rounded-field bg-paper border border-sand-strong shadow-lg py-1" style={{ top: pos.top, left: pos.left, width: pos.width }}>
           {list.length ? list.map(o => (
             <li key={o.value || '_all'}>
               <button type="button" role="option" aria-selected={o.value === value} onClick={() => pick(o.value)}
@@ -59,7 +70,8 @@ const SearchSelect: React.FC<{
               </button>
             </li>
           )) : <li className="px-3 py-2.5 text-[14px] text-muted">Nothing found for “{q}”</li>}
-        </ul>
+        </ul>,
+        document.body
       )}
     </div>
   );
