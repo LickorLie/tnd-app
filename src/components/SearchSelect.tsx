@@ -19,11 +19,16 @@ const SearchSelect: React.FC<{
   const [q, setQ] = useState('');
   const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const current = options.find(o => o.value === value);
 
   useEffect(() => {
     if (!open) return;
-    const close = (e: Event) => { if (box.current && !box.current.contains(e.target as Node)) { setOpen(false); setQ(''); } };
+    const close = (e: Event) => {
+      const t = e.target as Node;
+      if (box.current?.contains(t) || listRef.current?.contains(t)) return;
+      setOpen(false); setQ('');
+    };
     document.addEventListener('pointerdown', close);
     return () => document.removeEventListener('pointerdown', close);
   }, [open]);
@@ -61,7 +66,7 @@ const SearchSelect: React.FC<{
         </button>
       </div>
       {open && pos && createPortal(
-        <ul role="listbox" className="fixed z-50 max-h-60 overflow-y-auto rounded-field bg-paper border border-sand-strong shadow-lg py-1" style={{ top: pos.top, left: pos.left, width: pos.width }}>
+        <ul ref={listRef} role="listbox" className="fixed z-50 max-h-60 overflow-y-auto rounded-field bg-paper border border-sand-strong shadow-lg py-1" style={{ top: pos.top, left: pos.left, width: pos.width }}>
           {list.length ? list.map(o => (
             <li key={o.value || '_all'}>
               <button type="button" role="option" aria-selected={o.value === value} onClick={() => pick(o.value)}
