@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronLeft, AlertCircle, ExternalLink, MapPin, ArrowRight } from 'lucide-react';
 import { supabase } from '../utils/supabase';
 import { track } from '../utils/analytics';
@@ -49,6 +50,67 @@ const SPICE: Record<1 | 2 | 3, { label: string; text: string }> = {
 const chillies = (n: number) => '🌶️'.repeat(n);
 const spiceOf = (e: EventRow): 1 | 2 | 3 | null => (e.spice_level === 1 || e.spice_level === 2 || e.spice_level === 3 ? e.spice_level : null);
 
+/* Lokale ISO-datum (geen tijdzone-verschuiving zoals toISOString) */
+const toISODate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/* Klein kalender-popover om op een specifieke dag te filteren */
+const DatePicker: React.FC<{ eventDates: Set<string>; selected: string | null; onSelect: (iso: string | null) => void }> = ({ eventDates, selected, onSelect }) => {
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const btnRef = React.useRef<HTMLDivElement>(null);
+  const [month, setMonth] = useState(() => { const d = selected ? new Date(selected) : new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
+  const first = new Date(month.getFullYear(), month.getMonth(), 1);
+  const startOffset = (first.getDay() + 6) % 7; // maandag = 0
+  const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const cells: (Date | null)[] = [...Array(startOffset).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i + 1))];
+  const label = selected ? new Date(selected).toLocaleDateString('en', { day: 'numeric', month: 'short' }) : null;
+  const toggle = () => {
+    if (!open && btnRef.current) { const r = btnRef.current.getBoundingClientRect(); setPos({ top: r.bottom + 6, left: r.left }); }
+    setOpen(o => !o);
+  };
+  return (
+    <div className="relative shrink-0" ref={btnRef}>
+      <Chip active={!!selected} onClick={toggle} className="whitespace-nowrap">📅 {label || 'Pick a date'}</Chip>
+      {selected && <button aria-label="Clear date" onClick={() => onSelect(null)} className="ml-1 text-muted hover:text-ink">✕</button>}
+      {open && pos && createPortal(
+        <>
+          <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
+          <div className="fixed z-40 bg-paper border border-sand rounded-card shadow-lg p-3 w-[260px]" style={{ top: pos.top, left: pos.left }}>
+            <div className="flex items-center justify-between mb-2">
+              <button onClick={() => setMonth(m => new Date(m.getFullYear(), m.getMonth() - 1, 1))} className="px-2 py-1 text-muted hover:text-ink">‹</button>
+              <b className="text-[13px]">{month.toLocaleDateString('en', { month: 'long', year: 'numeric' })}</b>
+              <button onClick={() => setMonth(m => new Date(m.getFullYear(), m.getMonth() + 1, 1))} className="px-2 py-1 text-muted hover:text-ink">›</button>
+            </div>
+            <div className="grid grid-cols-7 gap-1 text-center text-[11px] text-muted mb-1">
+              {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(d => <span key={d}>{d}</span>)}
+            </div>
+            <div className="grid grid-cols-7 gap-1">
+              {cells.map((d, i) => {
+                if (!d) return <span key={i} />;
+                const iso = toISODate(d);
+                const has = eventDates.has(iso);
+                const isSelected = selected === iso;
+                return (
+                  <button
+                    key={i}
+                    disabled={!has}
+                    onClick={() => { onSelect(iso); setOpen(false); }}
+                    className={`relative aspect-square rounded-full text-[12px] flex items-center justify-center ${isSelected ? 'bg-ink text-cream' : has ? 'hover:bg-paper-hover text-ink font-semibold' : 'text-muted/40 cursor-default'}`}
+                  >
+                    {d.getDate()}
+                    {has && !isSelected && <span className="absolute bottom-0.5 w-1 h-1 rounded-full bg-rouge-text" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </>,
+        document.body
+      )}
+    </div>
+  );
+};
+
 /* Dichtstbijzijnde stad met feesten (als er in de buurt niets is) */
 function nearestParty(rows: EventRow[], place: Place): { city: string; km: number | null } | null {
   const withCity = rows.filter(r => r.city);
@@ -65,35 +127,42 @@ function nearestParty(rows: EventRow[], place: Place): { city: string; km: numbe
 const Agenda: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceCtl }> = ({ place, onPlace, ctl }) => {
   const rows = useRows<EventRow>('events', q => q.eq('active', true).gte('starts_at', new Date(Date.now() - 864e5).toISOString()).order('starts_at'));
   const [spice, setSpice] = useState<0 | 1 | 2 | 3>(0);
+  const [dateFilter, setDateFilter] = useState<string | null>(null);
   const [outfit, setOutfit] = useState<Deal | null>(null);
   useEffect(() => { dealFor('party').then(setOutfit); }, []);
   if (!rows) return <><PlaceChip place={place} onChange={onPlace} ctl={ctl} /><Empty>Loading…</Empty></>;
   const inPlace = rows.filter(r => matchesPlace(r, place));
   const hasSpice = inPlace.some(r => spiceOf(r) !== null);
-  const list = spice ? inPlace.filter(r => spiceOf(r) === spice) : inPlace;
+  const bySpice = spice ? inPlace.filter(r => spiceOf(r) === spice) : inPlace;
+  const eventDates = new Set(bySpice.map(r => toISODate(new Date(r.starts_at))));
+  const list = dateFilter ? bySpice.filter(r => toISODate(new Date(r.starts_at)) === dateFilter) : bySpice;
   const near = place.lat != null;
   const pick = (n: 0 | 1 | 2 | 3) => { setSpice(n); track('agenda_spice_filter', { level: n }); };
+  const pickDate = (iso: string | null) => { setDateFilter(iso); track('agenda_date_filter', { date: iso ?? '' }); };
   return (
     <>
-      <PlaceChip place={place} onChange={onPlace} ctl={ctl} count={list.length} extraActive={spice !== 0} onResetExtra={() => setSpice(0)} />
-      {hasSpice && (
-        <>
-          <div className="sticky top-0 z-20 bg-paper/95 backdrop-blur-sm flex items-center gap-2 overflow-x-auto -mx-5 px-5 pt-1 pb-1 [scrollbar-width:none]" role="group" aria-label="Spice level">
+      <PlaceChip place={place} onChange={onPlace} ctl={ctl} count={list.length} extraActive={spice !== 0 || !!dateFilter} onResetExtra={() => { setSpice(0); setDateFilter(null); }} />
+      <div className="sticky top-0 z-20 bg-paper/95 backdrop-blur-sm flex items-center gap-2 overflow-x-auto -mx-5 px-5 pt-1 pb-1 [scrollbar-width:none]" role="group" aria-label="Filters">
+        <DatePicker eventDates={eventDates} selected={dateFilter} onSelect={pickDate} />
+        {hasSpice && (
+          <>
             <Chip active={spice === 0} onClick={() => pick(0)} className="whitespace-nowrap">All</Chip>
             {([1, 2, 3] as const).map(n => (
               <Chip key={n} active={spice === n} onClick={() => pick(n)} className="whitespace-nowrap">{chillies(n)} {SPICE[n].label}</Chip>
             ))}
-          </div>
-          {/* Uitleg verschijnt vanzelf bij de gekozen stand */}
-          <p className="text-[13px] text-muted mt-1.5 mb-3 min-h-[1.25rem]">
-            {spice ? <><b className="text-ink">{chillies(spice)} {SPICE[spice].label}:</b> {SPICE[spice].text} <span className="opacity-80">Our estimate, check the house rules.</span></> : 'How wild? Tap a 🌶️ level to filter and see what it means.'}
-          </p>
-        </>
+          </>
+        )}
+      </div>
+      {hasSpice && (
+        /* Uitleg verschijnt vanzelf bij de gekozen stand */
+        <p className="text-[13px] text-muted mt-1.5 mb-3 min-h-[1.25rem]">
+          {spice ? <><b className="text-ink">{chillies(spice)} {SPICE[spice].label}:</b> {SPICE[spice].text} <span className="opacity-80">Our estimate, check the house rules.</span></> : 'How wild? Tap a 🌶️ level to filter and see what it means.'}
+        </p>
       )}
       {!list.length ? (
         <>
-          <Empty>{spice ? 'No parties at this spice level here yet 🌶️' : near ? 'No parties near you yet. Try a bigger radius 📍' : 'No parties in your region yet. Check back soon 📅'}</Empty>
-          {!spice && (() => {
+          <Empty>{dateFilter ? 'No parties on this date here yet 📅' : spice ? 'No parties at this spice level here yet 🌶️' : near ? 'No parties near you yet. Try a bigger radius 📍' : 'No parties in your region yet. Check back soon 📅'}</Empty>
+          {!spice && !dateFilter && (() => {
             const n = nearestParty(rows, place);
             return n ? <p className="text-center text-[14px] -mt-4 pb-6">Nearest parties: <b>{n.city}</b>{n.km != null && ` · ${formatTrip(n.km)}`}</p> : null;
           })()}
@@ -111,7 +180,7 @@ const Agenda: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceC
             return (
               <React.Fragment key={e.id}>
                 {showMonth && (
-                  <li className={`sticky z-10 -mx-2 px-2 py-1.5 bg-paper/95 backdrop-blur-sm text-[12px] font-semibold uppercase tracking-wide text-rouge-text ${hasSpice ? 'top-14' : 'top-0'}`}>
+                  <li className="sticky top-14 z-10 -mx-2 px-2 py-1.5 bg-paper/95 backdrop-blur-sm text-[12px] font-semibold uppercase tracking-wide text-rouge-text">
                     {monthLabel}
                   </li>
                 )}
