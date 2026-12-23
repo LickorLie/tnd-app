@@ -102,6 +102,35 @@ P=[ # name, city, country, region, category, url, lat, lng, desc
 ("Club Cupido","De Pinte","BE","Oost-Vlaanderen","Club","https://clubcupido.be/",51.00,3.66,"Swingersclub in De Pinte."),
 ("Club Enfin","Ronse","BE","Oost-Vlaanderen","Club","https://www.clubenfin.be/",50.75,3.60,"Swingersclub in Ronse."),
 ("Club Mi-Noi","Pecq","BE","Henegouwen","Club","https://www.mi-noi.be/",50.68,3.33,"Swingersclub in Pecq."),
+("Trapeze Club (Fort Lauderdale)","Fort Lauderdale","US","Florida","Club","https://www.trapezeclubs.com/Fort-Lauderdale",26.12,-80.14,"World-famous on-premise swingers club in Fort Lauderdale."),
+("Trapeze Club (Atlanta)","Atlanta","US","Georgia","Club","https://www.trapezeclubs.com/Atlanta",33.75,-84.39,"On-premise swingers club, Atlanta branch of Trapeze Club."),
+("Krave","Pompano Beach","US","Florida","Club","https://www.kravelifestyle.com/",26.24,-80.12,"Lifestyle club in Pompano Beach, South Florida."),
+("Miami Velvet","Doral","US","Florida","Club","https://www.miamivelvet.com/",25.82,-80.35,"On-premise lifestyle club in Doral/Miami."),
+("Caliente Club & Resorts","Land O' Lakes","US","Florida","Club","https://www.calienteresorts.com/",28.18,-82.46,"Clothing-optional resort and club in the Tampa area, with Caliente Club nightly events."),
+("colette Dallas","The Colony","US","Texas","Club","https://www.coletteclubs.com/",33.08,-96.89,"Upscale on-premise lifestyle club in the Dallas-Fort Worth area."),
+("Cap d'Agde","Agde","FR","","Resort","https://secretswingerlust.com/en/resort/cap-d-agde",43.31,3.48,"Famous naturist/lifestyle village on the French Mediterranean coast."),
+("Schloss Milkersdorf","Cottbus","DE","Brandenburg","Club","https://secretswingerlust.com/en/club/schloss-milkersdorf",51.76,14.33,"Castle-style swinger club near Cottbus, Germany."),
+("Tucan Club","Kolding","DK","","Club","https://secretswingerlust.com/en/club/tucan-club",55.52,9.48,"Swinger and wellness club near Kolding, Denmark."),
+("Elysium","Warsaw","PL","","Club","https://secretswingerlust.com/en/club/elysium",52.23,21.01,"Swinger club in Warsaw, Poland."),
+("Club Adam & Eva","Norrkoping","SE","","Club","https://secretswingerlust.com/en/club/club-adam-eva",58.59,16.18,"Swinger club in Norrkoping, Sweden."),
+("Club Passion","Stuhr","DE","Niedersachsen","Club","https://secretswingerlust.com/en/club/club-passion",53.03,8.75,"Swinger club in Stuhr, near Bremen."),
+("Temptation Cancun Resort","Cancun","MX","","Resort","https://secretswingerlust.com/en/resort/temptation",21.16,-86.85,"Adults-only party resort in Cancun, Mexico."),
+("Desire Riviera Maya","Tulum","MX","","Resort","https://secretswingerlust.com/en/resort/desire-riviera-maya",20.21,-87.43,"Couples-only lifestyle resort near Tulum, Mexico."),
+("Le Boudoir","London","GB","","Club","https://secretswingerlust.com/en/club/le-boudoir",51.51,-0.13,"Swinger club in London, UK."),
+("Oops","Barcelona","ES","","Club","https://secretswingerlust.com/en/club/oops",41.39,2.17,"Swinger club with pool and city views in Barcelona."),
+("Life Club","Gescher","DE","Nordrhein-Westfalen","Club","https://secretswingerlust.com/en/club/life-club",51.95,7.01,"Swinger club in Gescher, Germany."),
+("Insomnia","Berlin","DE","Berlin","Club","https://secretswingerlust.com/en/club/insomnia",52.52,13.40,"Fetish and swinger club in Berlin."),
+("Les Chandelles","Paris","FR","","Club","https://secretswingerlust.com/en/club/les-chandelles",48.86,2.35,"Famous upscale swinger club in central Paris."),
+("Le Velvet Club","Brignais","FR","","Club","https://secretswingerlust.com/en/club/le-velvet-club",45.70,4.76,"Swinger club near Lyon, France."),
+("Le Taken","Paris","FR","","Club","https://secretswingerlust.com/en/club/le-taken",48.86,2.35,"Intimate swinger club in Paris."),
+("Club Fantasy","Prague","CZ","","Club","https://secretswingerlust.com/en/club/fantasy",50.08,14.44,"Swinger club in Prague, Czechia."),
+("Club Saphir","Schkeuditz","DE","Sachsen","Club","https://secretswingerlust.com/en/club/club-saphir",51.39,12.22,"Mature-audience swinger club near Leipzig."),
+("Venus Star","Maspalomas","ES","","Resort","https://secretswingerlust.com/en/resort/venus-star",27.76,-15.59,"Swinger resort in Maspalomas, Gran Canaria."),
+("Certe Notti","Bologna","IT","","Resort","https://secretswingerlust.com/en/resort/certe-notti",44.49,11.34,"Naturist spa and swinger club near Bologna."),
+("Pleasure Garden","Philadelphia","US","Pennsylvania","Club","https://secretswingerlust.com/en/club/pleasure-garden",39.95,-75.16,"Swinger club in Philadelphia."),
+("Swinger Club Secret","Maspalomas","ES","","Club","https://secretswingerlust.com/en/club/swinger-club-secret",27.76,-15.59,"Swinger club in Maspalomas, Gran Canaria."),
+("Krystal Club","Vicenza","IT","","Club","https://secretswingerlust.com/en/club/krystal-club",45.55,11.55,"Swinger club in Vicenza, Italy."),
+("Tempeloase","Grossbeeren","DE","Brandenburg","Club","https://secretswingerlust.com/en/club/tempeloase",52.35,13.33,"Swinger club near Berlin."),
 ]
 V={p[0]:p for p in P}
 E_=[ # venue, title, start local (bijgewerkt 7 dec 2026)
@@ -345,7 +374,9 @@ TZ_VENUE={"Caligula NY":"-05","PDX Sanctuary":"-08","Dark Odyssey":"-05","The Eu
  "Power Exchange":"-08","Twist":"-08","Eden (DFW)":"-05","The Crucible":"-05","Center for Sex Positive Culture":"-08","Tokyo Valentino":"-05",
  "Hacienda":"-05","Illuminaughty":"-08","Camp Crucible":"-05","Secrets Hideaway Resort":"-05","Playhouse LV":"-08","TLC Tampa":"-05",
  "The Woodshed":"-05","Eros Events":"-05","Nicole's Vegas":"-08","The Diamond Club NYC":"-05","Black Ring Swing":"-05",
- "Sensual Pleasures Lifestyle Club":"-05","Scarlet Ranch":"-07"}
+ "Sensual Pleasures Lifestyle Club":"-05","Scarlet Ranch":"-07",
+ "Trapeze Club (Fort Lauderdale)":"-05","Trapeze Club (Atlanta)":"-05","Krave":"-05","Miami Velvet":"-05","Caliente Club & Resorts":"-05","colette Dallas":"-06",
+ "Temptation Cancun Resort":"-05","Desire Riviera Maya":"-05","Le Boudoir":"+00","Pleasure Garden":"-05"}
 # Spice level (akkoord eigenaar 29 nov 2026): 1 Flirty (geen playroom) · 2 Playful (playroom optioneel) · 3 Wild (play centraal)
 SPICE_VENUE={"Club Paradise":3,"Fun4Two":3,"Club Eroxx":3,"Bornedries":3,"Big Little Secrets":3,
  "Euphoria":2,"Caviar de la Nuit":2,"Wasteland":2,"Crazyland":2,"Kinky On The Beach":2,"Sauna Javali":2,
@@ -358,7 +389,11 @@ SPICE_VENUE={"Club Paradise":3,"Fun4Two":3,"Club Eroxx":3,"Bornedries":3,"Big Li
  "Party40Down":3,"Erofeestjes":3,"PartyPlayers":2,"Fetishdreamz":2,"Eroroma":3,"Steamworks":1,"BackToBasic":2,
  "Secret Underground":2,"FlaMigo Events":1,"Little Sins":2,"The Sinner Circle":2,"I Love Kinky":2,"Toxic Fetishparty":2,"The Rubber Bunch":2,
  "Beyond Secrets":2,"Shivaz":3,"Loft of Pleasure":2,"Buddha Club":3,"Ero Sauna Aquabella":1,"Acanthus":3,"Hedo Club":3,
- "Why-Not Castle events":2,"Club Cupido":3,"Club Enfin":3,"Club Mi-Noi":3}  # 7 dec: laatste 6 = inschatting; 21 dec: Sameplace 2, Club Luxoria 3, Landgoed De Zaar 3 = inschatting, ter controle; 23 dec: Swingersoase 3 = inschatting (gangbang-gericht); 23 dec: Caligula/PDX/Dark Odyssey = inschatting; 24 dec: nieuwe batch = inschatting
+ "Why-Not Castle events":2,"Club Cupido":3,"Club Enfin":3,"Club Mi-Noi":3,
+ "Trapeze Club (Fort Lauderdale)":3,"Trapeze Club (Atlanta)":3,"Krave":3,"Miami Velvet":3,"Caliente Club & Resorts":2,"colette Dallas":3,
+ "Cap d'Agde":3,"Schloss Milkersdorf":2,"Tucan Club":2,"Elysium":2,"Club Adam & Eva":2,"Club Passion":2,"Temptation Cancun Resort":2,
+ "Desire Riviera Maya":2,"Le Boudoir":2,"Oops":2,"Life Club":2,"Insomnia":2,"Les Chandelles":3,"Le Velvet Club":2,"Le Taken":2,
+ "Club Fantasy":2,"Club Saphir":1,"Venus Star":2,"Certe Notti":1,"Pleasure Garden":2,"Swinger Club Secret":2,"Krystal Club":2,"Tempeloase":2}  # 7 dec: laatste 6 = inschatting; 21 dec: Sameplace 2, Club Luxoria 3, Landgoed De Zaar 3 = inschatting, ter controle; 23 dec: Swingersoase 3 = inschatting (gangbang-gericht); 23 dec: Caligula/PDX/Dark Odyssey = inschatting; 24 dec: nieuwe batch = inschatting
 # Korte info per locatie (feiten van de eigen site, 29 nov 2026; leeg = onbekend)
 INFO={
  "Fun4Two":"Couples & single ladies (some nights single men). Lingerie for her, boxers for him. All-inclusive.",
