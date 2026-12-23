@@ -46,10 +46,31 @@ P=[ # name, city, country, region, category, url, lat, lng, desc
 ("The Eulenspiegel Society","New York City","US","New York","Club","https://www.tes.org/",40.71,-74.01,"Oldest BDSM/leather/fetish support and education group in the US."),
 ("Society of Janus","San Francisco","US","California","Club","https://soj.org/",37.77,-122.42,"San Francisco-based kink/BDSM/leather support and education organization."),
 ("Sea Mountain Inn","Desert Hot Springs","US","California","Club","https://www.seamountaininn.com/",33.96,-116.5,"Adults-only lifestyles spa resort."),
+("Caligula NY","New York City","US","New York","Club","https://caligulany.com/",40.71,-74.01,"Members-only on-premise swinger club."),
+("PDX Sanctuary","Portland","US","Oregon","Club","https://pdxsanctuary.com/",45.52,-122.68,"Alternative lifestyle event space: kink classes, play parties and social nights."),
 ]
 V={p[0]:p for p in P}
 E_=[ # venue, title, start local (bijgewerkt 7 dec 2026)
 ('Dark Odyssey','Winter Fire','2027-02-12 18:00','https://www.darkodyssey.com/winterfire/'),
+('Caligula NY','Friday Cuckold · A Very Merry Cuck-Mas Edition','2026-12-25 21:00','https://caligulany.com/event/friday-cuckold-my-hubby-likes-to-watch-a-very-merry-cuck-mas-edition-december-25th/'),
+('Caligula NY','Naughty or Nice Couples Playfest','2026-12-26 21:00','https://caligulany.com/events/'),
+('Caligula NY','Sinful Sunday Night Swinger Social','2026-12-27 20:00','https://caligulany.com/events/'),
+('Caligula NY','NYE Bash 2026/2027','2026-12-31 21:00','https://caligulany.com/events/'),
+('PDX Sanctuary','Class: Handle with Care · the Art of CBT','2026-12-26 10:00','https://pdxsanctuary.com/events/class-cbt/'),
+('PDX Sanctuary','FEMPOWER · Holiday Edition','2026-12-26 12:00','https://pdxsanctuary.com/events/fempower-4-5-2/'),
+('PDX Sanctuary','OMEN End of the Year Celebration','2026-12-29 10:00','https://pdxsanctuary.com/events/omen-holiday-event/'),
+('PDX Sanctuary','Creature Feature: Wilderwoods','2026-12-30 12:30','https://pdxsanctuary.com/events/creature-feature-wilderwoo'),
+('PDX Sanctuary','New Years Eve','2026-12-31 12:00','https://pdxsanctuary.com/events/new-years-eve-3/'),
+('PDX Sanctuary','Sapphic Sunday','2027-01-03 10:00','https://pdxsanctuary.com/events/sapphic-sunday-3-2/'),
+('PDX Sanctuary','Naked Karaoke','2027-01-08 12:00','https://pdxsanctuary.com/events/naked-karaoke-4-3-4-7/'),
+('PDX Sanctuary','Doll Parts · Transfem Play & Dance Party','2027-01-10 12:00','https://pdxsanctuary.com/events/doll-parts-transfem-play-d'),
+('PDX Sanctuary','Jiffy Kink: Gods & Monsters','2027-01-16 13:00','https://pdxsanctuary.com/events/jiffy-kink-2/'),
+('PDX Sanctuary','Fungeon · A QTBIPOC Circus Kink Night & Dance Party','2027-01-21 13:00','https://pdxsanctuary.com/events/fungeon-a-qtbipoc-circus-k'),
+('PDX Sanctuary','Alien Orgy','2027-01-23 12:00','https://pdxsanctuary.com/events/alien-orgy-2/'),
+('PDX Sanctuary','10th Anniversary','2027-01-30 12:00','https://pdxsanctuary.com/events/10th-anniversary/'),
+('PDX Sanctuary','OMEN: Valentines Party','2027-02-14 07:00','https://pdxsanctuary.com/events/omen-valentines-party/'),
+('PDX Sanctuary','Cirque De Sade','2027-02-14 12:00','https://pdxsanctuary.com/events/cirque-de-sade-3/'),
+('PDX Sanctuary','Vampire Orgy','2027-02-27 12:00','https://pdxsanctuary.com/events/vampire-orgy-2-2/'),
 ('Fun4Two','Christmas Party','2026-12-26 18:00','https://www.fun4two.nl/fun4two-christmas-party_26.html'),
 ('Fun4Two','Swingers Sunday · Boxing Day Edition','2026-12-27 16:00','https://www.fun4two.nl/programma/index.html'),
 ('Fun4Two','NYE Glitter Ball','2026-12-31 21:00','https://www.fun4two.nl/fun4two-glitterball_26.html'),
@@ -225,11 +246,13 @@ delete from public.places where source = 'bron';
 """]
 out.append("insert into public.places (name, city, country, region, category, url, description, lat, lng, source) values")
 out.append(",\n".join(f"({q(n)}, {q(c)}, {q(co)}, {q(r)}, {q(cat)}, {q(u)}, {q(d)}, {q(la)}, {q(ln)}, 'bron')" for n,c,co,r,cat,u,la,ln,d in P)+";\n")
+# UTC-offset per venue voor E_-tijden; alles zonder entry hier = Europe/Amsterdam (+01)
+TZ_VENUE={"Caligula NY":"-05","PDX Sanctuary":"-08","Dark Odyssey":"-05","The Eulenspiegel Society":"-05","Society of Janus":"-08","Sea Mountain Inn":"-08"}
 # Spice level (akkoord eigenaar 29 nov 2026): 1 Flirty (geen playroom) · 2 Playful (playroom optioneel) · 3 Wild (play centraal)
 SPICE_VENUE={"Club Paradise":3,"Fun4Two":3,"Club Eroxx":3,"Bornedries":3,"Big Little Secrets":3,
  "Euphoria":2,"Caviar de la Nuit":2,"Wasteland":2,"Crazyland":2,"Kinky On The Beach":2,"Sauna Javali":2,
  "Stiletto-Club":2,"Madame Homard":2,"Be Privileged":2,"XOTIQ":2,"Striptopia":1,
- "Ultimate Dream":3,"Sameplace":2,"Club Luxoria":3,"Landgoed De Zaar":3,"Pleasure2gether":3,"Club Amai":3,"Club Organza":2,"Club Showboat":2,"Fata Morgana":2,"Swingersoase Ammerzoden":3}  # 7 dec: laatste 6 = inschatting; 21 dec: Sameplace 2, Club Luxoria 3, Landgoed De Zaar 3 = inschatting, ter controle; 23 dec: Swingersoase 3 = inschatting (gangbang-gericht)
+ "Ultimate Dream":3,"Sameplace":2,"Club Luxoria":3,"Landgoed De Zaar":3,"Pleasure2gether":3,"Club Amai":3,"Club Organza":2,"Club Showboat":2,"Fata Morgana":2,"Swingersoase Ammerzoden":3,"Caligula NY":3,"PDX Sanctuary":2,"Dark Odyssey":1}  # 7 dec: laatste 6 = inschatting; 21 dec: Sameplace 2, Club Luxoria 3, Landgoed De Zaar 3 = inschatting, ter controle; 23 dec: Swingersoase 3 = inschatting (gangbang-gericht); 23 dec: Caligula/PDX/Dark Odyssey = inschatting
 # Korte info per locatie (feiten van de eigen site, 29 nov 2026; leeg = onbekend)
 INFO={
  "Fun4Two":"Couples & single ladies (some nights single men). Lingerie for her, boxers for him. All-inclusive.",
@@ -280,7 +303,8 @@ IMAGE_VENUE={
  "Parenclub de Wilpenhof":"https://erotischeparties.nl/wp-content/uploads/2022/11/IMG_6067.webp",
  "Only4you":"https://erotischeparties.nl/wp-content/uploads/2024/04/1037-1-scaled.jpg",
  "Sea Mountain Inn":"https://www.seamountaininn.com/wp-content/uploads/2019/11/seamountaininn_header.jpg",
- # Nog geen geschikte foto gevonden: Pleasure2gether, Club Luxoria, Club Amai, Euphoria, Acanthus, Fata Morgana, Dark Odyssey, The Eulenspiegel Society, Society of Janus
+ "PDX Sanctuary":"https://pdxsanctuary.com/wp-content/uploads/2025/06/LOGO-t_color_full@2x.png",
+ # Nog geen geschikte foto gevonden: Pleasure2gether, Club Luxoria, Club Amai, Euphoria, Acanthus, Fata Morgana, Dark Odyssey, The Eulenspiegel Society, Society of Janus, Caligula NY
 }
 def spice(v,t):
     if t.startswith("Kinky Jungle"): return 2
@@ -291,7 +315,8 @@ out.append("insert into public.events (title, starts_at, venue, city, country, r
 rows=[]
 for v,t,s,u in sorted(E_,key=lambda x:x[2]):
     n,c,co,r,cat,_,la,ln,_ = V[v]
-    rows.append(f"({q(t)}, '{s}:00+01', {q(n)}, {q(c)}, {q(co)}, {q(r)}, {q(cat)}, {q(u)}, {q(la)}, {q(ln)}, 'bron', {spice(v,t)}, {q(INFO_TITLE.get(t.split(' IV')[0].split(' ')[0]+' '+t.split(' ')[1] if ' ' in t else t) or INFO.get(v))}, {q(IMAGE_VENUE.get(v))})")
+    tz=TZ_VENUE.get(v,"+01")
+    rows.append(f"({q(t)}, '{s}:00{tz}', {q(n)}, {q(c)}, {q(co)}, {q(r)}, {q(cat)}, {q(u)}, {q(la)}, {q(ln)}, 'bron', {spice(v,t)}, {q(INFO_TITLE.get(t.split(' IV')[0].split(' ')[0]+' '+t.split(' ')[1] if ' ' in t else t) or INFO.get(v))}, {q(IMAGE_VENUE.get(v))})")
 out.append(",\n".join(rows)+";\n\ncommit;\n\nselect (select count(*) from public.places where source='bron') as plekken, (select count(*) from public.events where source='bron') as feesten, (select count(*) from public.events where source='bron' and spice_level is null) as zonder_spice;\n")
 open('supabase/2026-12-21_agenda_bronnen.sql','w').write("\n".join(out))
 print(len(P),"places",len(E_),"events")
