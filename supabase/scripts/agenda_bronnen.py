@@ -58,6 +58,25 @@ P=[ # name, city, country, region, category, url, lat, lng, desc
 ("Libertine Events Miami","Miami Beach","US","Florida","Party","https://libertineevents.com/",25.79,-80.13,"Full hotel takeover for couples: clothing-optional pool, playrooms, no outside guests."),
 ("Libertine Events Scottsdale","Scottsdale","US","Arizona","Party","https://libertineevents.com/",33.49,-111.93,"Full hotel takeover for couples: clothing-optional pool, playrooms, no outside guests."),
 ("Libertine Events Cap d'Agde","Cap d'Agde","FR","","Party","https://libertineevents.com/",43.28,3.50,"Week-long resort buyout for couples in Europe's lifestyle town."),
+("Power Exchange","San Francisco","US","California","Club","https://powerexchange.com/",37.78,-122.41,"18+ adult nightclub, open to the public since 1996. Memberships available, not required."),
+("Twist","San Francisco","US","California","Club","https://www.twist-sf.com/",37.80,-122.41,"THE swingers party in SF, 387 Bay St. Members-only events."),
+("Eden (DFW)","Dallas","US","Texas","Club","https://edenclubs.com/",32.78,-96.80,"Private members-only 21+ club for the LGBT lifestyle and open couples. Also in San Antonio and Oklahoma City."),
+("The Crucible","Washington","US","District of Columbia","Club","https://the-crucible.com/",38.91,-77.02,"501(c)7 members-only, non-profit BDSM/kink social club and dungeon."),
+("Center for Sex Positive Culture","Seattle","US","Washington","Club","https://thecspc.org/",47.60,-122.33,"Volunteer-run non-profit since 1999: sex-positive parties, orientations and education."),
+("Tokyo Valentino","Atlanta","US","Georgia","Club","https://tokyolifestyleclub.com/",33.75,-84.39,"BYOB adult lifestyle club, open 24/7."),
+("Hacienda","New York City","US","New York","Club","https://wearehacienda.com/",40.71,-74.01,"Members-only sex-positive community and play parties in NYC."),
+("Illuminaughty","San Diego","US","California","Party","https://weareilluminaughty.com/",32.72,-117.16,"Nationwide private members club for swingers, ENM couples and sex-positive singles. Local events in dozens of US cities."),
+("Camp Crucible","Northern Maryland","US","Maryland","Party","https://campcrucible.com/",39.64,-76.93,"9-day outdoor BDSM/kink fantasy camping vacation at a private Northern Maryland campground."),
+("Secrets Hideaway Resort","Orlando","US","Florida","Club","https://www.secretsfl.com/",28.34,-81.43,"Clothing-optional swinger resort and spa in Kissimmee/Orlando with daily parties."),
+("Playhouse LV","Las Vegas","US","Nevada","Club","https://lsclubs.com/playhouselv",36.17,-115.14,"Private approval-only lifestyle club, open Thu-Sat nights."),
+("TLC Tampa","Land O' Lakes","US","Florida","Club","https://tampalifestyleconnections.com/",28.18,-82.46,"Lifestyle-friendly meet & greet parties, often at Paradise Lakes Resort."),
+("The Woodshed","Orlando","US","Florida","Club","https://www.thewoodshedorlando.com/",28.46,-81.37,"Private membership club for alternative lifestyles/kink education and community."),
+("Eros Events","Knoxville","US","Tennessee","Club","https://eros-events.org/",35.96,-83.92,"Adult on-premise lifestyle group, open registration parties, 23+ years running."),
+("Nicole's Vegas","Las Vegas","US","Nevada","Club","https://flirtslv.com/",36.17,-115.14,"Exclusive members-only social group hosting private lifestyle parties."),
+("The Diamond Club NYC","New York City","US","New York","Club","https://thediamondclubnyc.com/",40.72,-74.01,"NYC's exclusive private swingers club in Tribeca, members-only upscale events."),
+("Black Ring Swing","Baltimore","US","Maryland","Party","https://www.blackringswing.com/",39.29,-76.61,"Swinger lifestyle community serving MD/DC/VA/PA/DE/WV; hosts events including at Tabu Social Club."),
+("Sensual Pleasures Lifestyle Club","Knoxville","US","Tennessee","Club","https://clubsplc.com/",35.96,-83.92,"Lifestyle club for couples near Knoxville."),
+("Scarlet Ranch","Denver","US","Colorado","Club","https://www.scarletranch.com/",39.74,-104.99,"Denver's private lifestyle organization since 2003, over 100 major theme events a year."),
 ]
 V={p[0]:p for p in P}
 E_=[ # venue, title, start local (bijgewerkt 7 dec 2026)
@@ -93,6 +112,21 @@ E_=[ # venue, title, start local (bijgewerkt 7 dec 2026)
 ('Libertine Events Miami','Miami Swingers Hotel Takeover','2027-05-28 00:00','https://libertineevents.com/'),
 ('Libertine Events Cap d\'Agde','Cap d\'Agde Swingers Hotel Takeover','2027-07-31 00:00','https://libertineevents.com/'),
 ('Libertine Events Scottsdale','Scottsdale Swingers Hotel Takeover','2027-10-15 00:00','https://libertineevents.com/'),
+('Power Exchange','Wicked Wednesday','2026-12-23 21:00','https://powerexchange.com/'),
+('Power Exchange','Slut Saturday: Unwrapped','2026-12-26 21:00','https://powerexchange.com/'),
+('Power Exchange',"30th Annual Naughty New Year's Eve",'2026-12-31 21:00','https://powerexchange.com/'),
+('Twist','Couples Erotic Yoga Class','2026-12-23 19:30','https://www.twist-sf.com/events/couples-erotic-yoga-class-2026-12-23-19-30-1'),
+('The Crucible','Black and Kinky - Winter Wonderland (21+)','2026-12-26 21:00','https://the-crucible.com/'),
+('The Crucible','Crucible Gamers & Crafternoon','2026-12-27 14:00','https://the-crucible.com/'),
+('Center for Sex Positive Culture','LaQueer: An LGBTQ+ Sex-Positive Party','2026-12-26 20:00','https://thecspc.org/events/laqueer/2026/dec'),
+('Secrets Hideaway Resort','Erotic Rendezvous','2026-12-23 00:00','https://www.secretsfl.com/6264.event'),
+('Secrets Hideaway Resort','Friday Pool Party','2026-12-26 10:00','https://www.secretsfl.com/events'),
+('TLC Tampa',"TLC's Santa Babes & Elves Weekend and TLC69 Bubble Party",'2026-12-26 00:00','https://tampalifestyleconnections.com/'),
+("Nicole's Vegas","Friday's Xmas at Nicole's Vegas",'2026-12-25 21:00','https://flirtslv.com/event-purchase.php?id_event=513'),
+('Black Ring Swing',"New Year's Cheers Free Meet & Greet",'2027-01-23 00:00','https://www.blackringswing.com/home'),
+('Black Ring Swing','Red and Black Club Event @ Tabu','2027-01-23 00:00','https://www.blackringswing.com/home'),
+('Illuminaughty','New Years Eve 2027 Masquerade Party','2026-12-31 19:30','https://weareilluminaughty.com/'),
+('Camp Crucible','Camp Crucible 2027','2027-05-29 00:00','https://campcrucible.com/'),
 ('Fun4Two','Christmas Party','2026-12-26 18:00','https://www.fun4two.nl/fun4two-christmas-party_26.html'),
 ('Fun4Two','Swingers Sunday · Boxing Day Edition','2026-12-27 16:00','https://www.fun4two.nl/programma/index.html'),
 ('Fun4Two','NYE Glitter Ball','2026-12-31 21:00','https://www.fun4two.nl/fun4two-glitterball_26.html'),
@@ -271,12 +305,20 @@ out.append(",\n".join(f"({q(n)}, {q(c)}, {q(co)}, {q(r)}, {q(cat)}, {q(u)}, {q(d
 # UTC-offset per venue voor E_-tijden; alles zonder entry hier = Europe/Amsterdam (+01)
 TZ_VENUE={"Caligula NY":"-05","PDX Sanctuary":"-08","Dark Odyssey":"-05","The Eulenspiegel Society":"-05","Society of Janus":"-08","Sea Mountain Inn":"-08",
  "Club Kink Jacksonville":"-05","DJ's Island":"-05","OhioSMART":"-05","Rooftop Resort":"-05","TampArotic":"-05","The Chicago Rose Club":"-05",
- "Libertine Events Miami":"-05","Libertine Events Scottsdale":"-07","Libertine Events Cap d'Agde":"+02"}
+ "Libertine Events Miami":"-05","Libertine Events Scottsdale":"-07","Libertine Events Cap d'Agde":"+02",
+ "Power Exchange":"-08","Twist":"-08","Eden (DFW)":"-05","The Crucible":"-05","Center for Sex Positive Culture":"-08","Tokyo Valentino":"-05",
+ "Hacienda":"-05","Illuminaughty":"-08","Camp Crucible":"-05","Secrets Hideaway Resort":"-05","Playhouse LV":"-08","TLC Tampa":"-05",
+ "The Woodshed":"-05","Eros Events":"-05","Nicole's Vegas":"-08","The Diamond Club NYC":"-05","Black Ring Swing":"-05",
+ "Sensual Pleasures Lifestyle Club":"-05","Scarlet Ranch":"-07"}
 # Spice level (akkoord eigenaar 29 nov 2026): 1 Flirty (geen playroom) · 2 Playful (playroom optioneel) · 3 Wild (play centraal)
 SPICE_VENUE={"Club Paradise":3,"Fun4Two":3,"Club Eroxx":3,"Bornedries":3,"Big Little Secrets":3,
  "Euphoria":2,"Caviar de la Nuit":2,"Wasteland":2,"Crazyland":2,"Kinky On The Beach":2,"Sauna Javali":2,
  "Stiletto-Club":2,"Madame Homard":2,"Be Privileged":2,"XOTIQ":2,"Striptopia":1,
- "Ultimate Dream":3,"Sameplace":2,"Club Luxoria":3,"Landgoed De Zaar":3,"Pleasure2gether":3,"Club Amai":3,"Club Organza":2,"Club Showboat":2,"Fata Morgana":2,"Swingersoase Ammerzoden":3,"Caligula NY":3,"PDX Sanctuary":2,"Dark Odyssey":1,"Club Kink Jacksonville":2,"DJ's Island":2,"OhioSMART":2,"Rooftop Resort":1,"TampArotic":2,"The Chicago Rose Club":2,"Libertine Events Miami":3,"Libertine Events Scottsdale":3,"Libertine Events Cap d'Agde":3}  # 7 dec: laatste 6 = inschatting; 21 dec: Sameplace 2, Club Luxoria 3, Landgoed De Zaar 3 = inschatting, ter controle; 23 dec: Swingersoase 3 = inschatting (gangbang-gericht); 23 dec: Caligula/PDX/Dark Odyssey = inschatting; 24 dec: nieuwe batch = inschatting
+ "Ultimate Dream":3,"Sameplace":2,"Club Luxoria":3,"Landgoed De Zaar":3,"Pleasure2gether":3,"Club Amai":3,"Club Organza":2,"Club Showboat":2,"Fata Morgana":2,"Swingersoase Ammerzoden":3,"Caligula NY":3,"PDX Sanctuary":2,"Dark Odyssey":1,"Club Kink Jacksonville":2,"DJ's Island":2,"OhioSMART":2,"Rooftop Resort":1,"TampArotic":2,"The Chicago Rose Club":2,"Libertine Events Miami":3,"Libertine Events Scottsdale":3,"Libertine Events Cap d'Agde":3,
+ "Power Exchange":3,"Twist":3,"Eden (DFW)":2,"The Crucible":2,"Center for Sex Positive Culture":2,"Tokyo Valentino":1,
+ "Hacienda":3,"Illuminaughty":2,"Camp Crucible":2,"Secrets Hideaway Resort":3,"Playhouse LV":3,"TLC Tampa":3,
+ "The Woodshed":2,"Eros Events":3,"Nicole's Vegas":3,"The Diamond Club NYC":2,"Black Ring Swing":2,
+ "Sensual Pleasures Lifestyle Club":2,"Scarlet Ranch":3}  # 7 dec: laatste 6 = inschatting; 21 dec: Sameplace 2, Club Luxoria 3, Landgoed De Zaar 3 = inschatting, ter controle; 23 dec: Swingersoase 3 = inschatting (gangbang-gericht); 23 dec: Caligula/PDX/Dark Odyssey = inschatting; 24 dec: nieuwe batch = inschatting
 # Korte info per locatie (feiten van de eigen site, 29 nov 2026; leeg = onbekend)
 INFO={
  "Fun4Two":"Couples & single ladies (some nights single men). Lingerie for her, boxers for him. All-inclusive.",
