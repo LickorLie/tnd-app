@@ -78,7 +78,7 @@ const Agenda: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceC
       <PlaceChip place={place} onChange={onPlace} ctl={ctl} count={list.length} extraActive={spice !== 0} onResetExtra={() => setSpice(0)} />
       {hasSpice && (
         <>
-          <div className="flex items-center gap-2 overflow-x-auto -mx-5 px-5 pb-1 [scrollbar-width:none]" role="group" aria-label="Spice level">
+          <div className="sticky top-0 z-20 bg-paper/95 backdrop-blur-sm flex items-center gap-2 overflow-x-auto -mx-5 px-5 pt-1 pb-1 [scrollbar-width:none]" role="group" aria-label="Spice level">
             <Chip active={spice === 0} onClick={() => pick(0)} className="whitespace-nowrap">All</Chip>
             {([1, 2, 3] as const).map(n => (
               <Chip key={n} active={spice === n} onClick={() => pick(n)} className="whitespace-nowrap">{chillies(n)} {SPICE[n].label}</Chip>
@@ -111,7 +111,7 @@ const Agenda: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceC
             return (
               <React.Fragment key={e.id}>
                 {showMonth && (
-                  <li className="sticky top-0 z-10 -mx-2 px-2 py-1.5 bg-paper/95 backdrop-blur-sm text-[12px] font-semibold uppercase tracking-wide text-rouge-text">
+                  <li className={`sticky z-10 -mx-2 px-2 py-1.5 bg-paper/95 backdrop-blur-sm text-[12px] font-semibold uppercase tracking-wide text-rouge-text ${hasSpice ? 'top-14' : 'top-0'}`}>
                     {monthLabel}
                   </li>
                 )}
