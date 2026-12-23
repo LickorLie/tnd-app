@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { GameLevel } from '../types';
 import { dur, ease } from '../utils/motion';
+import { isXmasActive } from '../utils/xmas';
 
 /* Gedeelde bouwstenen volgens de stijl Nightfire & Silk */
 
@@ -29,7 +30,8 @@ export const Btn: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { var
 };
 
 export const Wordmark: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <span className={`font-serif font-[550] tracking-[0.01em] ${className}`}>
+  <span className={`font-serif font-[550] tracking-[0.01em] relative ${className}`}>
+    {isXmasActive() && <span aria-hidden="true" className="absolute -top-2.5 -left-1 text-[0.55em] -rotate-[20deg]">🎅</span>}
     Lick <i className="wm-or text-rouge-display font-medium">or</i> Lie
   </span>
 );

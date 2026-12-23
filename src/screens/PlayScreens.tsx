@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ChevronLeft, AlertCircle, MoreHorizontal, Share2 } from 'lucide-react';
 import { GameTheme, Player, Gender, Orientation } from '../types';
 import { Btn, Segmented, Sheet, Wordmark } from '../components/ui';
+import { isXmasActive } from '../utils/xmas';
 
 /* ---------- 1. Start: kies een editie ---------- */
 
@@ -19,10 +20,13 @@ export const EditionPicker: React.FC<{ onPick: (t: GameTheme) => void; onShare: 
         <Btn variant="ghost" aria-label="Share" onClick={onShare}><Share2 size={20} strokeWidth={1.5} /></Btn>
       </div>
       <div className="mt-[6vh] mb-8">
-        <h1 className="font-serif font-medium text-[48px] sm:text-[60px] leading-none">
+        <h1 className="font-serif font-medium text-[48px] sm:text-[60px] leading-none relative">
+          {isXmasActive() && <span aria-hidden="true" className="absolute -top-3 -left-2 text-[0.4em] -rotate-[20deg]">🎅</span>}
           Lick <i className="wm-or text-rouge-display">or</i><br />Lie
         </h1>
-        <p className="text-muted mt-3 text-[15px]">Truth or dare, for grown-ups.</p>
+        <p className="text-muted mt-3 text-[15px]">
+          {isXmasActive() ? 'Truth or dare, Christmas edition 🎄' : 'Truth or dare, for grown-ups.'}
+        </p>
       </div>
       <div className="space-y-3">
         {EDITIONS.map(e => (

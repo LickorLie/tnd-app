@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import FullscreenAd from './components/FullscreenAd';
 import BonusRoundAd from './components/BonusRoundAd';
 import ShareMenu from './components/ShareMenu';
 import AgeGate from './components/AgeGate';
@@ -16,8 +15,11 @@ import { GameLevel, GameTheme, Player, Question } from './types';
 import { selectQuestion, resetSeenQuestions, getSeenQuestions, setSeenQuestions } from './utils/questionSelector';
 import { loadGame, saveGame, clearGame } from './utils/gameSession';
 import CookieBanner from './components/CookieBanner';
+import SnowOverlay from './components/SnowOverlay';
+import XmasDecor from './components/XmasDecor';
 import { isAdFree } from './utils/adFree';
 import { confirmAdFreeFromUrl } from './utils/checkout';
+import { isXmasActive } from './utils/xmas';
 
 const restored = loadGame();
 if (restored) setSeenQuestions(restored.seen);
@@ -29,7 +31,6 @@ const App: React.FC = () => {
     try { return localStorage.getItem('age_confirmed') === '1'; } catch { return false; }
   });
   const [adFree, setAdFreeFlag] = useState(isAdFree());
-  const [showInitialAd, setShowInitialAd] = useState(!restored && !isAdFree());
   useEffect(() => { confirmAdFreeFromUrl().then(() => setAdFreeFlag(isAdFree())); }, []);
   const [gameType, setGameType] = useState<'truth' | 'dare' | null>(restored?.gameType ?? null);
   const [currentQuestion, setCurrentQuestion] = useState<Question | null>(restored?.currentQuestion ?? null);
@@ -289,10 +290,6 @@ const App: React.FC = () => {
     );
   }
 
-  if (showInitialAd && !adFree) {
-    return <FullscreenAd onComplete={() => setShowInitialAd(false)} />;
-  }
-
   if (pendingLevel) {
     const actor = players[bonusActorIndex] ?? players[currentPlayerIndex];
     return <BonusRoundAd level={pendingLevel} actor={actor} players={players} onComplete={handleBonusRoundComplete} />;
@@ -354,6 +351,8 @@ const App: React.FC = () => {
 
   return (
     <div className="h-screen-safe flex flex-col bg-cream text-ink overflow-hidden">
+      {isXmasActive() && <SnowOverlay festive={!inGame} />}
+      {isXmasActive() && <XmasDecor />}
       <main className="flex-1 min-h-0">
         {activeTab === 'play' && renderPlay()}
         {activeTab === 'social' && <Social place={place} onPlace={setPlace} ctl={placeCtl} />}

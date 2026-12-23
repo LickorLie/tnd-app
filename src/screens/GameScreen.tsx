@@ -7,6 +7,7 @@ import { Deal, countCard, dealFor, propDealFor } from '../utils/deals';
 import { GameLevel, Player, Question } from '../types';
 import { getValidInteractionPartners } from '../utils/interactionRules';
 import { Btn, LevelBar, Sheet, Wordmark, LEVELS, LEVEL_VAR } from '../components/ui';
+import { isXmasActive } from '../utils/xmas';
 
 interface Props {
   type: 'truth' | 'dare';
@@ -185,8 +186,12 @@ const GameScreen: React.FC<Props> = ({
         </div>
       </Sheet>
 
-      <Sheet open={sheet === 'pass'} onClose={() => setSheet(null)} title="Pass?">
-        <p className="text-muted mb-4">No is a full answer — but it costs you a shot 🥃 or something else mind-expanding.</p>
+      <Sheet open={sheet === 'pass'} onClose={() => setSheet(null)} title={isXmasActive() ? 'Pass? Santa is watching 🎅' : 'Pass?'}>
+        {isXmasActive() ? (
+          <p className="text-muted mb-4">Ho ho ho! Santa sees every pass — no is a full answer, but it costs you a shot 🥃 or something else mind-expanding. Naughty list, here we come 😏</p>
+        ) : (
+          <p className="text-muted mb-4">No is a full answer — but it costs you a shot 🥃 or something else mind-expanding.</p>
+        )}
         <div className="flex gap-2">
           <Btn className="flex-1" onClick={() => setSheet(null)}>Cancel</Btn>
           <Btn variant="primary" className="flex-1" onClick={() => { setSheet(null); onPass(); }}>Use pass</Btn>

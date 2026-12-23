@@ -76,3 +76,47 @@ input, textarea, select { font-size: 16px; } /* voorkomt inzoomen op iOS */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Kersteditie: vallende sneeuw (tijdelijk, zie utils/xmas.ts) */
+.snowflake {
+  position: absolute;
+  top: -5%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffffff, rgba(255,255,255,.65) 60%, rgba(255,255,255,0) 100%);
+  animation-name: snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+@keyframes snow-fall {
+  0% { transform: translate3d(0, -10vh, 0) rotate(0deg); }
+  100% { transform: translate3d(var(--drift), 110vh, 0) rotate(180deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snowflake { display: none; }
+}
+
+/* Kersteditie: sneeuwhoop in de hoeken, decoratief, nooit boven de speltekst */
+.xmas-snowpile {
+  width: 90px; height: 46px;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: radial-gradient(circle at 50% 100%, #ffffff 55%, rgba(255,255,255,0) 100%);
+  opacity: .9;
+}
+
+/* Kersteditie: slee + rendieren vliegen af en toe over de bovenkant van het scherm,
+   ruim boven de koptekst, zodat de vraag altijd leesbaar blijft. */
+.xmas-sleigh {
+  animation: sleigh-fly 48s linear infinite;
+  will-change: transform, opacity;
+}
+@keyframes sleigh-fly {
+  0%   { transform: translateX(-20vw); opacity: 0; }
+  4%   { opacity: 1; }
+  38%  { transform: translateX(120vw); opacity: 1; }
+  42%  { opacity: 0; }
+  100% { transform: translateX(120vw); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xmas-sleigh { display: none; }
+}
