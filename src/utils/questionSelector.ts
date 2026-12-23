@@ -1,6 +1,7 @@
 import { Question, Player, GameLevel, GameTheme } from '../types';
 import { calculateQuestionDistribution, getValidInteractionPartners, matchesGender } from './interactionRules';
 import { questions } from '../data/questions';
+import { isXmasActive } from './xmas';
 
 type QuestionType = 'truth' | 'dare';
 
@@ -9,9 +10,12 @@ const LEVEL_ORDER = ['Sweet', 'Hot', 'Sexy', 'Spicy', 'WetnWild'];
 
 const levelKey = (level: GameLevel): string => (level === 'Wet & Wild' ? 'WetnWild' : level);
 
+// Seizoensgebonden kaarten (bv. 'xmas') alleen tonen zolang die periode actief is.
+const inSeason = (q: Question): boolean => !q.seasonalTag || (q.seasonalTag === 'xmas' && isXmasActive());
+
 const getPool = (theme: GameTheme, level: string, type: QuestionType): Question[] => {
   const byTheme = (questions as unknown as Record<string, Record<string, Record<string, Question[]>>> | undefined)?.[theme];
-  return byTheme?.[level]?.[type] ?? [];
+  return (byTheme?.[level]?.[type] ?? []).filter(inSeason);
 };
 
 // Returns the current level's questions, or the closest level that has questions

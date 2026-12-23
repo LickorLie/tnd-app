@@ -9,6 +9,8 @@ import { getValidInteractionPartners } from '../utils/interactionRules';
 import { Btn, LevelBar, Sheet, Wordmark, LEVELS, LEVEL_VAR } from '../components/ui';
 import { isXmasActive } from '../utils/xmas';
 
+const XMAS_HAIRLINE = 'repeating-linear-gradient(90deg, #D01A45 0 16px, #1C6B45 16px 32px, #F6EBDD 32px 40px)';
+
 interface Props {
   type: 'truth' | 'dare';
   question: Question;
@@ -63,6 +65,7 @@ const GameScreen: React.FC<Props> = ({
   }, [question, currentPlayerIndex]);
   useEffect(() => { if (sheet === 'stop' && !stopPick) dealFor('game').then(setStopPick); }, [sheet, stopPick]);
 
+  const isXmasCard = isXmasActive() && question.seasonalTag === 'xmas';
   const total = question.timer || 30;
   const isDare = type === 'dare';
   // timer 1 in de database betekent: geen timer
@@ -92,10 +95,13 @@ const GameScreen: React.FC<Props> = ({
           transition={reduce ? { duration: 0.12 } : { duration: dur.card, ease: ease.silk }}
           className="relative flex-1 min-h-0 bg-paper rounded-card shadow-card p-6 sm:p-10 flex flex-col overflow-hidden"
         >
-          {/* Haarlijn in de huidige levelkleur */}
-          <span className="absolute inset-x-0 top-0 h-[2px]" style={{ background: LEVEL_VAR[Math.max(0, LEVELS.indexOf(level))] }} />
+          {/* Haarlijn in de huidige levelkleur, of een kerstrand voor de tijdelijke xmas-kaarten */}
+          <span className="absolute inset-x-0 top-0 h-[2px]" style={{ background: isXmasCard ? XMAS_HAIRLINE : LEVEL_VAR[Math.max(0, LEVELS.indexOf(level))] }} />
           {glows && !reduce && (
             <motion.span aria-hidden="true" className="absolute inset-0 rounded-card pointer-events-none shadow-glow" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }} />
+          )}
+          {isXmasCard && (
+            <span aria-hidden="true" className="absolute top-4 right-4 text-[22px] opacity-70 pointer-events-none -rotate-6">🎄</span>
           )}
           <motion.div className="flex items-center justify-between" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={step(0)}>
             {isDare ? (
@@ -107,6 +113,11 @@ const GameScreen: React.FC<Props> = ({
               <span className="font-serif t-display text-[30px] leading-none tnum text-rouge-display">{Math.floor(countdown / 60)}:{String(countdown % 60).padStart(2, '0')}</span>
             )}
           </motion.div>
+          {isXmasCard && (
+            <span className="inline-block self-start mt-2 text-[12px] font-semibold px-2.5 py-1 rounded-full bg-[#1C6B45] text-[#F6EBDD]">
+              🎄 Christmas Special
+            </span>
+          )}
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={step(0.08)} className={`font-serif t-question my-auto py-4 overflow-y-auto ${longText ? 'text-[20px] sm:text-[24px]' : 'text-[24px] sm:text-[30px]'} leading-[1.3]`}>
             {parts.map((p, i) => (typeof p === 'string' ? <span key={i}>{p}</span> : <span key={i} className="text-rouge-display">{p.name}</span>))}
           </motion.p>

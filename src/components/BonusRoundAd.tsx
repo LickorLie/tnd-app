@@ -16,10 +16,11 @@ interface BonusRoundAdProps {
   onComplete: (penalty: 'none' | 'pass' | 'drink') => void;
 }
 
-const AD_SECONDS = 10;
+const DEFAULT_AD_SECONDS = 10;
 
 const BonusRoundAd: React.FC<BonusRoundAdProps> = ({ level, actor, players, onComplete }) => {
-  const [timeLeft, setTimeLeft] = useState(AD_SECONDS);
+  const [adSeconds, setAdSeconds] = useState(DEFAULT_AD_SECONDS);
+  const [timeLeft, setTimeLeft] = useState(DEFAULT_AD_SECONDS);
   const [adData, setAdData] = useState<any>(null);
   const [penalty, setPenalty] = useState<'none' | 'pass' | 'drink' | null>(null);
   const [choosing, setChoosing] = useState(false);
@@ -36,18 +37,36 @@ const BonusRoundAd: React.FC<BonusRoundAdProps> = ({ level, actor, players, onCo
     return partner ? raw.replace(/\[partner\]/g, partner.name) : SOLO_BONUS_DARE;
   }, [level, partner]);
 
+  const [adReady, setAdReady] = useState(false);
+
   useEffect(() => {
     track('bonus_round_shown', { level, has_partner: !!partner });
     const fetchAdData = async () => {
-      const { data, error } = await supabase.from('sponsors').select('*').eq('is_fullscreen', true).single();
-      if (error) console.error('Error fetching ad data:', error);
-      else { setAdData(data); track('sponsor_view', { placement: 'bonus_round', sponsor: String(data?.title ?? '') }); }
+      // Meerdere fullscreen-sponsors mogelijk: willekeurig er één kiezen (zwaarder
+      // betalende/langere ads duwen via `sort`), i.p.v. .single() dat crasht zodra
+      // er meer dan 1 rij is_fullscreen=true heeft.
+      const { data, error } = await supabase
+        .from('sponsors')
+        .select('*')
+        .eq('is_fullscreen', true)
+        .order('sort', { ascending: true, nullsFirst: false });
+      if (error) {
+        console.error('Error fetching ad data:', error);
+      } else if (data && data.length > 0) {
+        const chosen = data[Math.floor(Math.random() * data.length)];
+        setAdData(chosen);
+        setAdSeconds(chosen.duration_seconds || DEFAULT_AD_SECONDS);
+        track('sponsor_view', { placement: 'bonus_round', sponsor: String(chosen?.title ?? '') });
+      }
+      setAdReady(true);
     };
     fetchAdData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
+    if (!adReady) return;
+    setTimeLeft(adSeconds);
     const timer = setInterval(() => {
       setTimeLeft(prev => {
         if (prev <= 1) {
@@ -61,7 +80,7 @@ const BonusRoundAd: React.FC<BonusRoundAdProps> = ({ level, actor, players, onCo
     }, 1000);
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [adReady, adSeconds]);
 
   const handleAdClick = () => {
     if (!adData) return;
@@ -72,7 +91,7 @@ const BonusRoundAd: React.FC<BonusRoundAdProps> = ({ level, actor, players, onCo
   return (
     <motion.div initial={{ opacity: 1 }} className="fixed inset-0 z-50 flex flex-col bg-cream">
       <div className="h-[3px] bg-sand">
-        <motion.div className="h-full bg-rouge-display" initial={{ width: '100%' }} animate={{ width: '0%' }} transition={{ duration: AD_SECONDS, ease: 'linear' }} />
+        <motion.div className="h-full bg-rouge-display" initial={{ width: '100%' }} animate={{ width: '0%' }} transition={{ duration: adSeconds, ease: 'linear' }} />
       </div>
       <div className="flex items-center justify-between px-5 h-14">
         <Wordmark className="text-[22px]" />

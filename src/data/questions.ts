@@ -118,6 +118,7 @@ if(data) {
       timer: item.timer || 30,
       forPlayer: normalizeGender(item.voor_speler),
       forPartner: normalizeGender(item.voor_partner),
+      seasonalTag: item.seasonal_tag || undefined,
     };
     // console.log('Mapping Question : ', question)
     // console.log('Mapping ID : ', item.id)

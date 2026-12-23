@@ -19,6 +19,7 @@ export interface Question {
   timer?: number; // Optional timer for the question
   forPlayer?: GenderTarget; // wie deze kaart mag krijgen
   forPartner?: GenderTarget; // welk geslacht [partner] moet hebben
+  seasonalTag?: string; // bv. 'xmas': alleen tonen zolang die periode actief is (zie utils/xmas.ts)
 }
 
 export type GenderTarget = 'any' | Gender;
