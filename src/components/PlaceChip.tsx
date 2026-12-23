@@ -10,19 +10,37 @@ import SearchSelect from './SearchSelect';
 const RADII = [25, 50, 100, 0];
 type Mode = 'near' | 'pick';
 
-const Radius: React.FC<{ value: number; onChange: (r: number) => void }> = ({ value, onChange }) => (
-  <>
-    <label className="block text-[13px] font-semibold mb-1">Distance</label>
-    <div className="grid grid-cols-4 gap-2 mb-4">
-      {RADII.map(r => (
-        <button key={r} type="button" onClick={() => onChange(r)} aria-pressed={value === r}
-          className={`h-11 rounded-btn text-[14px] font-semibold border transition active:scale-[0.98] ${value === r ? 'bg-ink text-cream border-ink' : 'bg-paper border-sand-strong hover:bg-paper-hover'}`}>
-          {r ? `${r} km` : 'Any'}
-        </button>
-      ))}
-    </div>
-  </>
-);
+const Radius: React.FC<{ value: number; onChange: (r: number) => void }> = ({ value, onChange }) => {
+  const isPreset = RADII.includes(value);
+  const [custom, setCustom] = useState(isPreset ? '' : String(value));
+  return (
+    <>
+      <label className="block text-[13px] font-semibold mb-1">Distance</label>
+      <div className="grid grid-cols-4 gap-2 mb-2">
+        {RADII.map(r => (
+          <button key={r} type="button" onClick={() => { onChange(r); setCustom(''); }} aria-pressed={isPreset && value === r}
+            className={`h-11 rounded-btn text-[14px] font-semibold border transition active:scale-[0.98] ${isPreset && value === r ? 'bg-ink text-cream border-ink' : 'bg-paper border-sand-strong hover:bg-paper-hover'}`}>
+            {r ? `${r} km` : 'Any'}
+          </button>
+        ))}
+      </div>
+      <div className={`flex items-center h-11 mb-4 px-3 gap-2 rounded-btn border ${!isPreset && value ? 'border-ink' : 'border-sand-strong'}`}>
+        <input
+          type="number" inputMode="numeric" min={1} placeholder="Or type your own distance in km"
+          value={custom}
+          onChange={e => {
+            const v = e.target.value;
+            setCustom(v);
+            const n = parseInt(v, 10);
+            if (n > 0) onChange(n);
+          }}
+          className="flex-1 min-w-0 bg-transparent outline-none text-[14px] placeholder:text-muted"
+        />
+        {custom && <span className="shrink-0 text-[13px] text-muted">km</span>}
+      </div>
+    </>
+  );
+};
 
 type Props = {
   place: Place;
