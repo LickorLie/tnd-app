@@ -48,6 +48,7 @@ P=[ # name, city, country, region, category, url, lat, lng, desc
 ("Sea Mountain Inn","Desert Hot Springs","US","California","Club","https://www.seamountaininn.com/",33.96,-116.5,"Adults-only lifestyles spa resort."),
 ("Caligula NY","New York City","US","New York","Club","https://caligulany.com/",40.71,-74.01,"Members-only on-premise swinger club."),
 ("PDX Sanctuary","Portland","US","Oregon","Club","https://pdxsanctuary.com/",45.52,-122.68,"Alternative lifestyle event space: kink classes, play parties and social nights."),
+("Arizona Power Exchange","Phoenix","US","Arizona","Club","https://arizonapowerexchange.org/",33.40,-112.04,"Non-profit BDSM/kink/leather community center and dungeon. Membership required for most events."),
 ]
 V={p[0]:p for p in P}
 E_=[ # venue, title, start local (bijgewerkt 7 dec 2026)

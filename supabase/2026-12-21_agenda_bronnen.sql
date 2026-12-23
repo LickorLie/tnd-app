@@ -63,7 +63,8 @@ insert into public.places (name, city, country, region, category, url, descripti
 ('Society of Janus', 'San Francisco', 'US', 'California', 'Club', 'https://soj.org/', 'San Francisco-based kink/BDSM/leather support and education organization.', '37.77', '-122.42', 'bron'),
 ('Sea Mountain Inn', 'Desert Hot Springs', 'US', 'California', 'Club', 'https://www.seamountaininn.com/', 'Adults-only lifestyles spa resort.', '33.96', '-116.5', 'bron'),
 ('Caligula NY', 'New York City', 'US', 'New York', 'Club', 'https://caligulany.com/', 'Members-only on-premise swinger club.', '40.71', '-74.01', 'bron'),
-('PDX Sanctuary', 'Portland', 'US', 'Oregon', 'Club', 'https://pdxsanctuary.com/', 'Alternative lifestyle event space: kink classes, play parties and social nights.', '45.52', '-122.68', 'bron');
+('PDX Sanctuary', 'Portland', 'US', 'Oregon', 'Club', 'https://pdxsanctuary.com/', 'Alternative lifestyle event space: kink classes, play parties and social nights.', '45.52', '-122.68', 'bron'),
+('Arizona Power Exchange', 'Phoenix', 'US', 'Arizona', 'Club', 'https://arizonapowerexchange.org/', 'Non-profit BDSM/kink/leather community center and dungeon. Membership required for most events.', '33.4', '-112.04', 'bron');
 
 insert into public.events (title, starts_at, venue, city, country, region, category, url, lat, lng, source, spice_level, description, image_url) values
 ('Massage evening', '2026-12-23 19:00:00+01', 'Pleasure2gether', 'Sittard', 'NL', 'Limburg', 'Club', 'https://www.pleasure2gether.nl/kalender.php', '51.01', '5.86', 'bron', 3, null, null),
