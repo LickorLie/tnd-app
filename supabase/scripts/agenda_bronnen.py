@@ -49,6 +49,15 @@ P=[ # name, city, country, region, category, url, lat, lng, desc
 ("Caligula NY","New York City","US","New York","Club","https://caligulany.com/",40.71,-74.01,"Members-only on-premise swinger club."),
 ("PDX Sanctuary","Portland","US","Oregon","Club","https://pdxsanctuary.com/",45.52,-122.68,"Alternative lifestyle event space: kink classes, play parties and social nights."),
 ("Arizona Power Exchange","Phoenix","US","Arizona","Club","https://arizonapowerexchange.org/",33.40,-112.04,"Non-profit BDSM/kink/leather community center and dungeon. Membership required for most events."),
+("Club Kink Jacksonville","Jacksonville","US","Florida","Club","https://clubkinkjax.com/",30.33,-81.66,"Private membership lifestyle club for adults over 21, with orientations three nights a week."),
+("DJ's Island","Beaver Falls","US","Pennsylvania","Club","https://djsisland.com/",40.75,-80.32,"Tri-state area on-premise lifestyle club, open since 2002."),
+("OhioSMART","Cleveland","US","Ohio","Club","https://ohiosmart.wildapricot.org/welcome",41.48,-81.70,"Volunteer-run non-profit BDSM/kink community space with two dungeons. Email required before a first visit."),
+("Rooftop Resort","Hollywood","US","Florida","Club","https://www.rooftopresort.com/",26.01,-80.15,"Clothing-optional lifestyle hotel with pool parties every Saturday and Sunday."),
+("TampArotic","Tampa","US","Florida","Club","https://tamparotic.com/",27.95,-82.46,"Tampa Bay 21+ lifestyle and swingers community: club nights, hotel takeovers and meet-and-greets."),
+("The Chicago Rose Club","Chicago","US","Illinois","Club","https://www.thechicagoroseclub.org/",42.01,-87.67,"Non-profit BDSM dungeon and community club in Rogers Park."),
+("Libertine Events Miami","Miami Beach","US","Florida","Party","https://libertineevents.com/",25.79,-80.13,"Full hotel takeover for couples: clothing-optional pool, playrooms, no outside guests."),
+("Libertine Events Scottsdale","Scottsdale","US","Arizona","Party","https://libertineevents.com/",33.49,-111.93,"Full hotel takeover for couples: clothing-optional pool, playrooms, no outside guests."),
+("Libertine Events Cap d'Agde","Cap d'Agde","FR","","Party","https://libertineevents.com/",43.28,3.50,"Week-long resort buyout for couples in Europe's lifestyle town."),
 ]
 V={p[0]:p for p in P}
 E_=[ # venue, title, start local (bijgewerkt 7 dec 2026)
@@ -72,6 +81,18 @@ E_=[ # venue, title, start local (bijgewerkt 7 dec 2026)
 ('PDX Sanctuary','OMEN: Valentines Party','2027-02-14 07:00','https://pdxsanctuary.com/events/omen-valentines-party/'),
 ('PDX Sanctuary','Cirque De Sade','2027-02-14 12:00','https://pdxsanctuary.com/events/cirque-de-sade-3/'),
 ('PDX Sanctuary','Vampire Orgy','2027-02-27 12:00','https://pdxsanctuary.com/events/vampire-orgy-2-2/'),
+('Club Kink Jacksonville','December 30th, Jan 1st and 2nd Member Events','2026-12-30 19:00','https://clubkinkjax.com/membership-info/'),
+('Club Kink Jacksonville','New Years Eve Masquerade Party','2026-12-31 19:00','https://www.eventbrite.com/o/jacksonville-lifestyles-7998866848'),
+('Club Kink Jacksonville','January 2027 Orientations','2027-01-01 00:00','https://clubkinkjax.com/orientation/'),
+('Club Kink Jacksonville','January 22nd 2027 Naturist Yoga Class','2027-01-22 20:00','https://www.eventbrite.com/o/jacksonville-lifestyles-7998866848'),
+('Club Kink Jacksonville','Foot Night Special Event','2027-01-28 18:00','https://www.eventbrite.com/o/jacksonville-lifestyles-7998866848'),
+('TampArotic','Flirting with Friction','2027-01-09 20:00','https://tamparotic.com/events/siren-nightclub-takeover-january-2027'),
+('TampArotic','FantaSea Miami Pre-Party & Cruise','2027-02-12 00:00','https://tamparotic.com/events'),
+('TampArotic','March at Eyez Wide Shut','2027-03-06 00:00','https://tamparotic.com/events'),
+('TampArotic','NYX Private Club Takeover','2027-04-03 00:00','https://tamparotic.com/events'),
+('Libertine Events Miami','Miami Swingers Hotel Takeover','2027-05-28 00:00','https://libertineevents.com/'),
+('Libertine Events Cap d\'Agde','Cap d\'Agde Swingers Hotel Takeover','2027-07-31 00:00','https://libertineevents.com/'),
+('Libertine Events Scottsdale','Scottsdale Swingers Hotel Takeover','2027-10-15 00:00','https://libertineevents.com/'),
 ('Fun4Two','Christmas Party','2026-12-26 18:00','https://www.fun4two.nl/fun4two-christmas-party_26.html'),
 ('Fun4Two','Swingers Sunday · Boxing Day Edition','2026-12-27 16:00','https://www.fun4two.nl/programma/index.html'),
 ('Fun4Two','NYE Glitter Ball','2026-12-31 21:00','https://www.fun4two.nl/fun4two-glitterball_26.html'),
@@ -248,12 +269,14 @@ delete from public.places where source = 'bron';
 out.append("insert into public.places (name, city, country, region, category, url, description, lat, lng, source) values")
 out.append(",\n".join(f"({q(n)}, {q(c)}, {q(co)}, {q(r)}, {q(cat)}, {q(u)}, {q(d)}, {q(la)}, {q(ln)}, 'bron')" for n,c,co,r,cat,u,la,ln,d in P)+";\n")
 # UTC-offset per venue voor E_-tijden; alles zonder entry hier = Europe/Amsterdam (+01)
-TZ_VENUE={"Caligula NY":"-05","PDX Sanctuary":"-08","Dark Odyssey":"-05","The Eulenspiegel Society":"-05","Society of Janus":"-08","Sea Mountain Inn":"-08"}
+TZ_VENUE={"Caligula NY":"-05","PDX Sanctuary":"-08","Dark Odyssey":"-05","The Eulenspiegel Society":"-05","Society of Janus":"-08","Sea Mountain Inn":"-08",
+ "Club Kink Jacksonville":"-05","DJ's Island":"-05","OhioSMART":"-05","Rooftop Resort":"-05","TampArotic":"-05","The Chicago Rose Club":"-05",
+ "Libertine Events Miami":"-05","Libertine Events Scottsdale":"-07","Libertine Events Cap d'Agde":"+02"}
 # Spice level (akkoord eigenaar 29 nov 2026): 1 Flirty (geen playroom) · 2 Playful (playroom optioneel) · 3 Wild (play centraal)
 SPICE_VENUE={"Club Paradise":3,"Fun4Two":3,"Club Eroxx":3,"Bornedries":3,"Big Little Secrets":3,
  "Euphoria":2,"Caviar de la Nuit":2,"Wasteland":2,"Crazyland":2,"Kinky On The Beach":2,"Sauna Javali":2,
  "Stiletto-Club":2,"Madame Homard":2,"Be Privileged":2,"XOTIQ":2,"Striptopia":1,
- "Ultimate Dream":3,"Sameplace":2,"Club Luxoria":3,"Landgoed De Zaar":3,"Pleasure2gether":3,"Club Amai":3,"Club Organza":2,"Club Showboat":2,"Fata Morgana":2,"Swingersoase Ammerzoden":3,"Caligula NY":3,"PDX Sanctuary":2,"Dark Odyssey":1}  # 7 dec: laatste 6 = inschatting; 21 dec: Sameplace 2, Club Luxoria 3, Landgoed De Zaar 3 = inschatting, ter controle; 23 dec: Swingersoase 3 = inschatting (gangbang-gericht); 23 dec: Caligula/PDX/Dark Odyssey = inschatting
+ "Ultimate Dream":3,"Sameplace":2,"Club Luxoria":3,"Landgoed De Zaar":3,"Pleasure2gether":3,"Club Amai":3,"Club Organza":2,"Club Showboat":2,"Fata Morgana":2,"Swingersoase Ammerzoden":3,"Caligula NY":3,"PDX Sanctuary":2,"Dark Odyssey":1,"Club Kink Jacksonville":2,"DJ's Island":2,"OhioSMART":2,"Rooftop Resort":1,"TampArotic":2,"The Chicago Rose Club":2,"Libertine Events Miami":3,"Libertine Events Scottsdale":3,"Libertine Events Cap d'Agde":3}  # 7 dec: laatste 6 = inschatting; 21 dec: Sameplace 2, Club Luxoria 3, Landgoed De Zaar 3 = inschatting, ter controle; 23 dec: Swingersoase 3 = inschatting (gangbang-gericht); 23 dec: Caligula/PDX/Dark Odyssey = inschatting; 24 dec: nieuwe batch = inschatting
 # Korte info per locatie (feiten van de eigen site, 29 nov 2026; leeg = onbekend)
 INFO={
  "Fun4Two":"Couples & single ladies (some nights single men). Lingerie for her, boxers for him. All-inclusive.",
