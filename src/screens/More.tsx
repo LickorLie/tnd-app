@@ -138,6 +138,12 @@ const RestorePurchase: React.FC<{ onRestored: () => void }> = ({ onRestored }) =
 const More: React.FC<{ adFree?: boolean; onAdFreeChange?: (v: boolean) => void }> = ({ adFree = false, onAdFreeChange }) => {
   const [page, setPage] = useState<Page>('menu');
   const [buying, setBuying] = useState(false);
+  const [buyError, setBuyError] = useState(false);
+  const buy = async () => {
+    setBuying(true); setBuyError(false);
+    const ok = await startAdFreeCheckout();
+    if (!ok) { setBuying(false); setBuyError(true); }
+  };
   const items: { id: Page; label: string; Icon: React.FC<{ size?: number; strokeWidth?: number }> }[] = [
     { id: 'contact', label: 'Contact', Icon: Mail },
     { id: 'rules', label: 'Game rules', Icon: BookOpen },
@@ -169,12 +175,15 @@ const More: React.FC<{ adFree?: boolean; onAdFreeChange?: (v: boolean) => void }
                       <div className="font-medium">Remove ads</div>
                       <div className="text-[13px] text-muted">One-time, €1.95 — no more ads between levels.</div>
                     </div>
-                    <Btn variant="primary" disabled={buying} onClick={() => { setBuying(true); startAdFreeCheckout(); }}>
+                    <Btn variant="primary" disabled={buying} onClick={buy}>
                       {buying ? '…' : '€1.95'}
                     </Btn>
                   </>
                 )}
               </div>
+              {!adFree && buyError && (
+                <p className="text-[13px] text-rouge-text mt-2">Checkout kon niet starten. Probeer het later opnieuw.</p>
+              )}
               {!adFree && <RestorePurchase onRestored={() => onAdFreeChange?.(true)} />}
             </div>
             <ul className="bg-paper border border-sand rounded-card divide-y divide-sand overflow-hidden">

@@ -88,8 +88,16 @@ const PlaceChip: React.FC<Props> = ({ place, onChange, ctl, count, noun = ['part
     );
   };
 
-  // Keuzes in de tab "Choose a place": eerst land, dan (optioneel) een stad uit dát land
+  // Keuzes in de tab "Choose a place": vrij zoeken op stad (land volgt automatisch),
+  // of eerst land kiezen en dan (optioneel) een stad uit dát land.
   const pickCountry = (code: string) => setDraft({ country: code, region: '' });
+  const pickAnyCity = (key: string) => {
+    if (!key) return;
+    const [name, country] = key.split('|');
+    const c = CITIES.find(x => x.name === name && x.country === country);
+    if (!c) return;
+    setDraft(d => ({ country: c.country, region: '', city: c.name, lat: c.lat, lng: c.lng, radius: d.lat != null && !isNear(d) ? d.radius ?? 50 : 50 }));
+  };
   const pickCity = (name: string) => {
     const c = CITIES.find(x => x.name === name && x.country === draft.country);
     if (!c) { setDraft(d => ({ country: d.country, region: '' })); return; }
@@ -97,6 +105,9 @@ const PlaceChip: React.FC<Props> = ({ place, onChange, ctl, count, noun = ['part
   };
   const towns = CITIES.filter(x => x.country === draft.country);
   const pickedTown = draft.lat != null && !isNear(draft) ? draft.city || '' : '';
+  const pickedAnyCityKey = pickedTown ? `${draft.city}|${draft.country}` : '';
+  const anyCityOptions = [...CITIES].sort((a, b) => a.name.localeCompare(b.name))
+    .map(c => ({ value: `${c.name}|${c.country}`, label: c.name, hint: countryName(c.country) }));
 
   const canSave = mode === 'pick' || isNear(draft);
   const save = () => {
@@ -155,10 +166,13 @@ const PlaceChip: React.FC<Props> = ({ place, onChange, ctl, count, noun = ['part
 
         {mode === 'pick' && (
           <>
-            <SearchSelect label="1. Country" value={draft.country} onChange={pickCountry} placeholder="Choose a country"
+            <SearchSelect label="Search a city" value={pickedAnyCityKey} onChange={pickAnyCity} placeholder="Type a city, e.g. Antwerp"
+              options={anyCityOptions} />
+            <p className="text-[13px] text-muted -mt-2 mb-3">Or choose by country instead:</p>
+            <SearchSelect label="Country" value={draft.country} onChange={pickCountry} placeholder="Choose a country"
               options={[{ value: '', label: '🌍 All countries' }, ...COUNTRIES.map(c => ({ value: c.code, label: c.name }))]} />
             {draft.country && towns.length > 0 && (
-              <SearchSelect label="2. Town (optional)" value={pickedTown} onChange={pickCity} placeholder={`Whole of ${countryName(draft.country)}`}
+              <SearchSelect label="Town (optional)" value={pickedTown} onChange={pickCity} placeholder={`Whole of ${countryName(draft.country)}`}
                 options={[{ value: '', label: `Whole of ${countryName(draft.country)}` }, ...towns.map(t => ({ value: t.name, label: t.name, hint: t.region || undefined }))]} />
             )}
             {pickedTown && <Radius value={draft.radius ?? 50} onChange={r => setDraft(d => ({ ...d, radius: r }))} />}

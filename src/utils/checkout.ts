@@ -5,15 +5,18 @@ import { track } from './analytics';
 const FUNCTIONS_URL = `${supabaseUrl}/functions/v1`;
 
 // Stuurt de speler naar Stripe Checkout voor de eenmalige "verwijder advertenties" aankoop.
-export const startAdFreeCheckout = async () => {
+// Geeft false terug als het niet lukte, zodat de UI dat kan tonen i.p.v. stil te falen.
+export const startAdFreeCheckout = async (): Promise<boolean> => {
   track('ad_free_checkout_start');
   try {
     const res = await fetch(`${FUNCTIONS_URL}/create-checkout-session`, { method: 'POST' });
     const data = await res.json();
-    if (data.url) window.location.href = data.url;
-    else console.error('No checkout url returned', data);
+    if (data.url) { window.location.href = data.url; return true; }
+    console.error('No checkout url returned', data);
+    return false;
   } catch (err) {
     console.error('Failed to start checkout', err);
+    return false;
   }
 };
 

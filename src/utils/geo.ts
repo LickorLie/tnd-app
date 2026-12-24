@@ -80,12 +80,15 @@ export function usePlace(): [Place, (p: Place) => void, PlaceCtl] {
   const [custom, setCustom] = useState<boolean>(() => !!read());
 
   useEffect(() => {
-    if (place.country) return;
+    // 'custom' = speler heeft zelf al iets gekozen (ook "Alle landen" = country: '').
+    // Alleen zonder enige keuze vragen we het automatische land op.
+    if (custom) return;
     fetch('/api/geo')
       .then(r => (r.ok ? r.json() : null))
       .then(d => { if (d?.country) { try { sessionStorage.setItem('lol_geo', d.country); } catch { /* ignore */ } setPlaceState(p => (p.country ? p : { country: d.country, region: '' })); } })
       .catch(() => { /* lokaal of offline: geen land */ });
-  }, [place.country]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [custom]);
 
   const setPlace = (p: Place) => {
     setPlaceState(p);
