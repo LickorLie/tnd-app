@@ -35,7 +35,8 @@ const GameScreen: React.FC<Props> = ({
 
   // Eén partner per kaart kiezen (verandert niet bij elke render)
   const partner = useMemo(() => {
-    if (!question.requiresPartner) return null;
+    // Ook truths kunnen [partner] in de tekst hebben, zonder partnerkaart te zijn.
+    if (!question.requiresPartner && !/\[partner\]/i.test(question.text)) return null;
     const valid = getValidInteractionPartners(current, players, question.forPartner);
     return valid.length ? valid[Math.floor(Math.random() * valid.length)] : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps

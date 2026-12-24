@@ -7,43 +7,43 @@ import { GameLevel } from '../types';
 export const BONUS_DARES: Partial<Record<GameLevel, string[]>> = {
   // Sweet -> Hot: kleine stap, nauwelijks spannender dan een gewone Sweet-dare.
   Hot: [
-    'Fluister een compliment in het oor van [partner], zolang de advertentie duurt.',
-    'Streel zacht over de arm van [partner], zolang de advertentie duurt.',
-    'Houd de hand van [partner] vast en kijk elkaar aan, zolang de advertentie duurt.',
-    'Geef [partner] een lichte nekmassage, zolang de advertentie duurt.',
-    'Fluister iets verleidelijks in het oor van [partner], zolang de advertentie duurt.',
-    'Speel met een lok haar van [partner] en fluister iets liefs, zolang de advertentie duurt.',
+    "Whisper a compliment in [partner]'s ear, for as long as the ad runs.",
+    "Gently stroke [partner]'s arm, for as long as the ad runs.",
+    "Hold [partner]'s hand and look into each other's eyes, for as long as the ad runs.",
+    "Give [partner] a light neck massage, for as long as the ad runs.",
+    "Whisper something seductive in [partner]'s ear, for as long as the ad runs.",
+    "Play with a lock of [partner]'s hair and whisper something sweet, for as long as the ad runs.",
   ],
   // Hot -> Sexy: duur/locatie van aanraking neemt toe, nog aangekleed.
   Sexy: [
-    'Masseer de schouders van [partner], zolang de advertentie duurt.',
-    'Geef [partner] kusjes in de nek, zolang de advertentie duurt.',
-    'Streel over de rug van [partner], van nek tot onderrug, zolang de advertentie duurt.',
-    'Trek [partner] dicht tegen je aan en fluister wat je met ze wilt doen, zolang de advertentie duurt.',
-    'Geef [partner] kusjes op de schouders en de nek, zolang de advertentie duurt.',
-    'Masseer de handen en onderarmen van [partner], zolang de advertentie duurt.',
+    "Massage [partner]'s shoulders, for as long as the ad runs.",
+    "Kiss [partner]'s neck, for as long as the ad runs.",
+    "Stroke [partner]'s back, from neck to lower back, for as long as the ad runs.",
+    "Pull [partner] close and whisper what you want to do with them, for as long as the ad runs.",
+    "Kiss [partner]'s shoulders and neck, for as long as the ad runs.",
+    "Massage [partner]'s hands and forearms, for as long as the ad runs.",
   ],
   // Sexy -> Spicy: duidelijk intiemer, grotere lichaamsdelen, langere interactie.
   Spicy: [
-    'Verleid [partner] met kusjes op de dijen, zolang de advertentie duurt.',
-    'Geef [partner] een sensuele massage, zolang de advertentie duurt.',
-    'Doe een verleidelijke dans voor [partner], zolang de advertentie duurt.',
-    'Geef [partner] een lapdance, zolang de advertentie duurt.',
-    'Kus [partner] van de nek tot de navel, zolang de advertentie duurt.',
-    'Verwijder langzaam een kledingstuk van [partner], zolang de advertentie duurt.',
+    "Tease [partner] with kisses on the thighs, for as long as the ad runs.",
+    "Give [partner] a sensual massage, for as long as the ad runs.",
+    "Do a seductive dance for [partner], for as long as the ad runs.",
+    "Give [partner] a lap dance, for as long as the ad runs.",
+    "Kiss [partner] from the neck down to the navel, for as long as the ad runs.",
+    "Slowly take off one piece of [partner]'s clothing, for as long as the ad runs.",
   ],
   // Spicy -> Wet & Wild: de grote sprong, mag echt expliciet.
   'Wet & Wild': [
-    'Verleid [partner] zoals jij wilt, zolang de advertentie duurt 😈',
-    'Geef [partner] een orale aanzet, zolang de advertentie duurt 😈',
-    'Doe met [partner] wat bij jullie past, zolang de advertentie duurt 😈',
-    'Strip voor [partner], zolang de advertentie duurt 🔥',
-    'Bevredig [partner] met je handen, zolang de advertentie duurt 💦',
-    'Laat [partner] de controle nemen, zolang de advertentie duurt 😈',
+    "Seduce [partner] any way you like, for as long as the ad runs 😈",
+    "Give [partner] an oral warm-up, for as long as the ad runs 😈",
+    "Do whatever feels right for you both with [partner], for as long as the ad runs 😈",
+    "Strip for [partner], for as long as the ad runs 🔥",
+    "Pleasure [partner] with your hands, for as long as the ad runs 💦",
+    "Let [partner] take control, for as long as the ad runs 😈",
   ],
 };
 
-export const SOLO_BONUS_DARE = 'Doe een verleidelijke dans voor de groep, zolang de advertentie duurt.';
+export const SOLO_BONUS_DARE = 'Do a seductive dance for the group, for as long as the ad runs.';
 
 export const pickBonusDare = (level: GameLevel): string | null => {
   const pool = BONUS_DARES[level];

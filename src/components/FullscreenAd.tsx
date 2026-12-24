@@ -101,7 +101,7 @@ const FullscreenAd: React.FC<FullscreenAdProps> = ({ onComplete }) => {
           </div>
           <div className="flex justify-center pb-5">
             <button onClick={startAdFreeCheckout} className="text-[13px] text-muted underline underline-offset-2">
-              Geen advertenties meer? Betaal nu €1,95
+              No more ads? One-time €1.95
             </button>
           </div>
         </motion.div>

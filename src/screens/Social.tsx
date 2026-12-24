@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, AlertCircle, ExternalLink, MapPin, ArrowRight } from 'lucide-react';
 import { supabase } from '../utils/supabase';
 import { track } from '../utils/analytics';
 import { dealFor, Deal } from '../utils/deals';
 import { Place, PlaceCtl, matchesPlace, itemDistance, formatTrip } from '../utils/geo';
+import { eventDay, eventTime, dayToDate, isCurrent } from '../utils/eventTime';
 import { Btn, Chip, Pill, Segmented, ScreenTitle } from '../components/ui';
 import PlaceChip from '../components/PlaceChip';
 
@@ -58,12 +59,12 @@ const DatePicker: React.FC<{ eventDates: Set<string>; selected: string | null; o
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const btnRef = React.useRef<HTMLDivElement>(null);
-  const [month, setMonth] = useState(() => { const d = selected ? new Date(selected) : new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
+  const [month, setMonth] = useState(() => { const d = selected ? dayToDate(selected) : new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
   const first = new Date(month.getFullYear(), month.getMonth(), 1);
   const startOffset = (first.getDay() + 6) % 7; // maandag = 0
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const cells: (Date | null)[] = [...Array(startOffset).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i + 1))];
-  const label = selected ? new Date(selected).toLocaleDateString('en', { day: 'numeric', month: 'short' }) : null;
+  const label = selected ? dayToDate(selected).toLocaleDateString('en', { day: 'numeric', month: 'short' }) : null;
   const toggle = () => {
     if (!open && btnRef.current) { const r = btnRef.current.getBoundingClientRect(); setPos({ top: r.bottom + 6, left: r.left }); }
     setOpen(o => !o);
@@ -125,7 +126,9 @@ function nearestParty(rows: EventRow[], place: Place): { city: string; km: numbe
 }
 
 const Agenda: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceCtl }> = ({ place, onPlace, ctl }) => {
-  const rows = useRows<EventRow>('events', q => q.eq('active', true).gte('starts_at', new Date(Date.now() - 864e5).toISOString()).order('starts_at'));
+  const allRows = useRows<EventRow>('events', q => q.eq('active', true).gte('starts_at', new Date(Date.now() - 26 * 36e5).toISOString()).order('starts_at'));
+  // Op datum ter plaatse sorteren, zodat de maandkoppen kloppen over tijdzones heen
+  const rows = useMemo(() => allRows && allRows.filter(r => isCurrent(r)).sort((a, b) => eventDay(a).localeCompare(eventDay(b)) || a.starts_at.localeCompare(b.starts_at)), [allRows]);
   const [spice, setSpice] = useState<0 | 1 | 2 | 3>(0);
   const [dateFilter, setDateFilter] = useState<string | null>(null);
   const [outfit, setOutfit] = useState<Deal | null>(null);
@@ -134,8 +137,8 @@ const Agenda: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceC
   const inPlace = rows.filter(r => matchesPlace(r, place));
   const hasSpice = inPlace.some(r => spiceOf(r) !== null);
   const bySpice = spice ? inPlace.filter(r => spiceOf(r) === spice) : inPlace;
-  const eventDates = new Set(bySpice.map(r => toISODate(new Date(r.starts_at))));
-  const list = dateFilter ? bySpice.filter(r => toISODate(new Date(r.starts_at)) === dateFilter) : bySpice;
+  const eventDates = new Set(bySpice.map(r => eventDay(r)));
+  const list = dateFilter ? bySpice.filter(r => eventDay(r) === dateFilter) : bySpice;
   const near = place.lat != null;
   const pick = (n: 0 | 1 | 2 | 3) => { setSpice(n); track('agenda_spice_filter', { level: n }); };
   const pickDate = (iso: string | null) => { setDateFilter(iso); track('agenda_date_filter', { date: iso ?? '' }); };
@@ -171,11 +174,11 @@ const Agenda: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceC
         <ul className="divide-y divide-sand">
           {list.map((e, i) => {
             const km = itemDistance(e, place);
-            const d = new Date(e.starts_at);
-            const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+            const d = dayToDate(eventDay(e));
+            const time = eventTime(e);
             const lvl = spiceOf(e);
             const monthLabel = d.toLocaleDateString('en', { month: 'long', year: 'numeric' });
-            const prevMonthLabel = i > 0 ? new Date(list[i - 1].starts_at).toLocaleDateString('en', { month: 'long', year: 'numeric' }) : null;
+            const prevMonthLabel = i > 0 ? dayToDate(eventDay(list[i - 1])).toLocaleDateString('en', { month: 'long', year: 'numeric' }) : null;
             const showMonth = monthLabel !== prevMonthLabel;
             return (
               <React.Fragment key={e.id}>
@@ -205,8 +208,8 @@ const Agenda: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceC
                   <div className="flex-1">
                     <div className="font-semibold text-[16px]">{e.title} {e.featured && <Pill className="ml-1">Featured</Pill>}</div>
                     <div className="text-[13px] text-muted">
-                      <span className="tnum">{time}</span>
-                      {lvl && <span title={`${SPICE[lvl].label}: ${SPICE[lvl].text}`}> · {chillies(lvl)} {SPICE[lvl].label}</span>}
+                      {time && <span className="tnum">{time}</span>}
+                      {lvl && <span title={`${SPICE[lvl].label}: ${SPICE[lvl].text}`}>{time && ' · '}{chillies(lvl)} {SPICE[lvl].label}</span>}
                     </div>
                     <div className="text-[13px] text-muted">{[e.venue, e.city, !near && e.region, e.category].filter(Boolean).join(' · ')}</div>
                     {e.description && <div className="text-[13px] mt-0.5">{e.description}</div>}

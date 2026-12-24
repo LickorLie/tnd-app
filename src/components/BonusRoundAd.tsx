@@ -106,7 +106,7 @@ const BonusRoundAd: React.FC<BonusRoundAdProps> = ({ level, actor, players, onCo
           </span>
           {penalty ? (
             <p className="font-serif text-[20px] leading-snug text-on-soft">
-              {penalty === 'pass' ? `${actor.name} gebruikt een pass — geen dare, maar de ad kijk je toch af 😏` : `${actor.name} neemt een shotje in plaats van de dare 🥃`}
+              {penalty === 'pass' ? `${actor.name} uses a pass. No dare, but you still have to sit through the ad 😏` : `${actor.name} takes a shot instead of the dare 🥃`}
             </p>
           ) : (
             <p className="font-serif text-[20px] leading-snug text-on-soft">
@@ -115,16 +115,16 @@ const BonusRoundAd: React.FC<BonusRoundAdProps> = ({ level, actor, players, onCo
           )}
           {!penalty && !choosing && (
             <button onClick={() => setChoosing(true)} className="mt-3 text-[13px] underline text-muted">
-              Liever niet?
+              Rather not?
             </button>
           )}
           {choosing && !penalty && (
             <div className="flex gap-2 mt-3">
               <Btn className="flex-1" disabled={actor.passesLeft === 0} onClick={() => { setPenalty('pass'); setChoosing(false); }}>
-                Gebruik pass ({actor.passesLeft})
+                Use pass ({actor.passesLeft})
               </Btn>
               <Btn className="flex-1" onClick={() => { setPenalty('drink'); setChoosing(false); }}>
-                Shotje 🥃
+                Take a shot 🥃
               </Btn>
             </div>
           )}
@@ -151,7 +151,7 @@ const BonusRoundAd: React.FC<BonusRoundAdProps> = ({ level, actor, players, onCo
         )}
 
         <button onClick={startAdFreeCheckout} className="text-[13px] text-muted underline underline-offset-2">
-          Geen advertenties meer? Betaal nu €1,95
+          No more ads? One-time €1.95
         </button>
       </div>
     </motion.div>

@@ -1,0 +1,41 @@
+{
+  "US": {
+    "America/Los_Angeles": [
+      "California",
+      "Oregon",
+      "Washington",
+      "Nevada"
+    ],
+    "America/Phoenix": [
+      "Arizona"
+    ],
+    "America/Denver": [
+      "Colorado",
+      "Idaho",
+      "Utah",
+      "New Mexico",
+      "Montana",
+      "Wyoming"
+    ],
+    "America/Chicago": [
+      "Illinois",
+      "Missouri",
+      "Oklahoma",
+      "Texas",
+      "Louisiana",
+      "Minnesota",
+      "Wisconsin",
+      "Iowa",
+      "Kansas",
+      "Arkansas",
+      "Alabama",
+      "Mississippi",
+      "Nebraska"
+    ]
+  },
+  "countries": {
+    "GB": "Europe/London",
+    "IE": "Europe/London",
+    "PT": "Europe/Lisbon"
+  }
+}

@@ -350,9 +350,9 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="h-screen-safe flex flex-col bg-cream text-ink overflow-hidden">
+    <div className="isolate h-screen-safe flex flex-col bg-cream text-ink overflow-hidden">
       {isXmasActive() && <SnowOverlay festive={!inGame} />}
-      {isXmasActive() && <XmasDecor />}
+      {isXmasActive() && <XmasDecor piles={activeTab === 'play' && showThemeSelection && !inGame} />}
       <main className="flex-1 min-h-0">
         {activeTab === 'play' && renderPlay()}
         {activeTab === 'social' && <Social place={place} onPlace={setPlace} ctl={placeCtl} />}

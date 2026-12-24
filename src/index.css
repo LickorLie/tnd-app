@@ -97,6 +97,7 @@ input, textarea, select { font-size: 16px; } /* voorkomt inzoomen op iOS */
 }
 
 /* Kersteditie: sneeuwhoop in de hoeken, decoratief, nooit boven de speltekst */
+.xmas-above-tabs { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
 .xmas-snowpile {
   width: 90px; height: 46px;
   border-radius: 50% 50% 0 0 / 100% 100% 0 0;

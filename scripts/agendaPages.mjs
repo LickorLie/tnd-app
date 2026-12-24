@@ -1,18 +1,16 @@
 // Agenda- en clubpagina's voor Google, in het Engels (/) en Nederlands (/nl/).
+import { readFileSync } from 'node:fs';
+
 const SITE = 'https://www.lickorlie.com';
 const MIN_CITY_EVENTS = 5;
 
-const US_TZ = {
-  'America/Los_Angeles': ['California', 'Oregon', 'Washington', 'Nevada'],
-  'America/Phoenix': ['Arizona'],
-  'America/Denver': ['Colorado', 'Idaho'],
-  'America/Chicago': ['Illinois', 'Missouri', 'Oklahoma', 'Texas'],
-};
+// Tijdzones worden gedeeld met de app (src/utils/eventTime.ts).
+const ZONES = JSON.parse(readFileSync(new URL('../src/utils/eventZones.json', import.meta.url), 'utf8'));
 const tzOf = e => {
-  if (e.country !== 'US') return 'Europe/Amsterdam';
+  if (e.country !== 'US') return ZONES.countries[e.country] || 'Europe/Amsterdam';
   // Knoxville ligt in Eastern, Sparta (TN) in Central; de rest van de VS valt terug op Eastern.
   if (e.city === 'Sparta') return 'America/Chicago';
-  return Object.keys(US_TZ).find(tz => US_TZ[tz].includes(e.region)) || 'America/New_York';
+  return Object.keys(ZONES.US).find(tz => ZONES.US[tz].includes(e.region)) || 'America/New_York';
 };
 
 const T = {

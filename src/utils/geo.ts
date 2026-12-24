@@ -96,6 +96,7 @@ export function usePlace(): [Place, (p: Place) => void, PlaceCtl] {
     try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* ignore */ }
   };
   const reset = () => {
+    if (!custom) return; // staat al op het automatisch herkende land
     try { localStorage.removeItem(KEY); } catch { /* ignore */ }
     setCustom(false);
     setPlaceState({ country: '', region: '' }); // effect hierboven haalt het eigen land opnieuw op

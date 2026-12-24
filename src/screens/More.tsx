@@ -182,7 +182,7 @@ const More: React.FC<{ adFree?: boolean; onAdFreeChange?: (v: boolean) => void }
                 )}
               </div>
               {!adFree && buyError && (
-                <p className="text-[13px] text-rouge-text mt-2">Checkout kon niet starten. Probeer het later opnieuw.</p>
+                <p className="text-[13px] text-rouge-text mt-2">Checkout couldn't start. Please try again later.</p>
               )}
               {!adFree && <RestorePurchase onRestored={() => onAdFreeChange?.(true)} />}
             </div>

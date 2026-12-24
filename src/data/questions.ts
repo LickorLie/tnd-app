@@ -21,8 +21,21 @@ const normalizeGender = (value: unknown): GenderTarget => {
   return 'any';
 };
 
+// Supabase geeft maximaal 1000 rijen per keer terug, dus in blokken ophalen.
+const PAGE = 1000;
+async function fetchAllRows() {
+  const page = (n: number) => supabase.from('questions').select('*', { count: 'exact' }).order('id').range(n * PAGE, (n + 1) * PAGE - 1);
+  const first = await page(0);
+  if (first.error || !first.data) return { data: null, error: first.error };
+  const pages = Math.ceil((first.count ?? first.data.length) / PAGE);
+  const rest = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, i) => page(i + 1)));
+  // Mislukt een later blok, dan spelen we met de kaarten die er wel zijn.
+  rest.forEach(r => { if (r.error) console.error('Error fetching questions page:', r.error); });
+  return { data: [...first.data, ...rest.flatMap(r => r.data ?? [])], error: null };
+}
+
 async function fetchQuestions() {
-const { data,error } = await supabase.from('questions').select()
+const { data,error } = await fetchAllRows()
 if(data) {
   // console.log("Response from Supabase:", data);
   let questions = {
@@ -111,10 +124,12 @@ if(data) {
       console.warn('Skipping question with invalid theme/level/type:', item.id, item.theme, item.level, item.type);
       return;
     }
+    // Een dare met [partner] in de tekst heeft altijd een partner nodig, ook als het vinkje ontbreekt.
+    const requiresPartner = item.requirespartner === true || (type === 'dare' && /\[partner\]/i.test(item.question ?? ''));
     const question: Question = {
       text: item.question,
-      requiresPartner: item.requirespartner,
-      type:item.requirespartner === true ? 'partner' : 'solo',
+      requiresPartner,
+      type: requiresPartner ? 'partner' : 'solo',
       timer: item.timer || 30,
       forPlayer: normalizeGender(item.voor_speler),
       forPartner: normalizeGender(item.voor_partner),
