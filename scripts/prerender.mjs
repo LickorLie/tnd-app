@@ -3,6 +3,7 @@
 // Faalt nooit de build: zonder data worden alleen de vaste pagina's gemaakt.
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { writeAgendaPages } from './agendaPages.mjs';
 
 const SITE = 'https://www.lickorlie.com';
 const DIST = 'dist';
@@ -24,15 +25,13 @@ async function rows(table, query) {
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const slug = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const fmtDate = d => new Date(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Amsterdam' });
-const fmtTime = d => new Date(d).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
-const COUNTRY = { NL: 'Netherlands', BE: 'Belgium' };
 
 const pages = []; // voor sitemap
-function write(path, html) {
+function write(path, html, inSitemap = true) {
   const file = path === '/' ? join(DIST, 'index.html') : join(DIST, path, 'index.html');
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, html);
-  pages.push(path);
+  if (inSitemap) pages.push(path);
 }
 
 const CSS = `
@@ -52,21 +51,28 @@ a{color:var(--accent-text)}
 .card{background:var(--soft);color:var(--on-soft);border-radius:var(--r-card);padding:14px 16px;margin:10px 0}footer{max-width:720px;margin:0 auto;padding:24px 20px;color:var(--muted);font-size:13px}
 article p{white-space:pre-line}`;
 
-function layout({ path, title, description, body, jsonld = [] }) {
+const NAV = [['/party-agenda', 'Party agenda'], ['/clubs', 'Clubs'], ['/blog', 'Blog']];
+const FOOTER = {
+  en: "18+ only. Lick or Lie is a free truth or dare game for adults. Event details come from the organisers' own websites; always check with the organiser before you go.",
+  nl: 'Alleen voor 18+. Lick or Lie is een gratis truth or dare-spel voor volwassenen. De gegevens komen van de websites van de organisatoren; controleer ze altijd voor je gaat.',
+};
+
+function layout({ path, title, description, body, jsonld = [], lang = 'en', alternates, noindex = false, nav = NAV }) {
   const url = SITE + (path === '/' ? '/' : path + '/');
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(description)}">
-<link rel="canonical" href="${url}"><meta name="rating" content="adult">
+<link rel="canonical" href="${url}"><meta name="rating" content="adult">${noindex ? '<meta name="robots" content="noindex,follow">' : ''}
+${alternates ? `<link rel="alternate" hreflang="en" href="${SITE}${alternates.en}/"><link rel="alternate" hreflang="nl" href="${SITE}${alternates.nl}/"><link rel="alternate" hreflang="x-default" href="${SITE}${alternates.en}/">` : ''}
 <meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${url}"><meta property="og:site_name" content="Lick or Lie">
 <meta name="theme-color" content="#130A10"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta property="og:image" content="${SITE}/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&family=Manrope:wght@400;600&display=swap" rel="stylesheet">
 <style>${CSS}</style>
-${jsonld.map(j => `<script type="application/ld+json">${JSON.stringify(j)}</script>`).join('')}
+${jsonld.map(j => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('')}
 </head><body>
-<header><a class="logo" href="/">Lick <i>or</i> Lie 👅</a><nav><a href="/party-agenda/">Party agenda</a><a href="/clubs/">Clubs</a><a href="/blog/">Blog</a></nav></header>
+<header><a class="logo" href="/">Lick <i>or</i> Lie 👅</a><nav>${nav.map(([href, label]) => `<a href="${href}/">${esc(label)}</a>`).join('')}</nav></header>
 <main>${body}</main>
-<footer>18+ only. Lick or Lie is a free truth or dare game for adults. Event details come from the organisers' own websites; always check with the organiser before you go.</footer>
+<footer>${FOOTER[lang]}</footer>
 </body></html>`;
 }
 
@@ -109,47 +115,8 @@ ${playCta('Start the game')}
     }));
   }
 
-  /* ---------- Agenda ---------- */
-  const regionsOf = list => [...new Set(list.map(e => e.region).filter(Boolean))].sort();
-  const eventLi = e => `<li><a href="${esc(e.url || '#')}" rel="nofollow noopener" target="_blank"><span class="t">${esc(e.title)}</span><br><span class="muted">${esc(fmtDate(e.starts_at))} · ${esc(fmtTime(e.starts_at))} · ${esc([e.venue, e.city].filter(Boolean).join(', '))}</span></a></li>`;
-  const eventLd = e => ({
-    '@context': 'https://schema.org', '@type': 'Event', name: e.title, startDate: e.starts_at,
-    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', eventStatus: 'https://schema.org/EventScheduled',
-    location: { '@type': 'Place', name: e.venue || e.city || 'Secret location', address: { '@type': 'PostalAddress', addressLocality: e.city || undefined, addressRegion: e.region || undefined, addressCountry: e.country || undefined } },
-    organizer: { '@type': 'Organization', name: e.venue || 'Organiser', url: e.url || undefined }, url: e.url || undefined, typicalAgeRange: '18-',
-  });
-  const regions = regionsOf([...events, ...places]);
-  const regionChips = `<p class="chips">${regions.map(r => `<a href="/party-agenda/${slug(r)}/">${esc(r)}</a>`).join('')}</p>`;
-
-  write('/party-agenda', layout({
-    path: '/party-agenda', title: 'Swingers & adult party agenda Netherlands and Belgium | Lick or Lie',
-    description: `Upcoming swingers parties, couples club nights and fetish events in the Netherlands and Belgium. ${events.length} parties, updated every week.`,
-    body: `<h1>Party agenda 📅</h1><p class="lead">Swingers parties, couples club nights and kinky events in the Netherlands and Belgium, updated every Monday. Pick your region or open the app to see what is near you.</p>${playCta('See parties near me')}
-${regionChips}<h2>Coming up</h2><ul class="list">${events.slice(0, 60).map(eventLi).join('') || '<li>New parties are added every week.</li>'}</ul>`,
-    jsonld: events.slice(0, 30).map(eventLd),
-  }));
-
-  for (const r of regions) {
-    const ev = events.filter(e => e.region === r), pl = places.filter(p => p.region === r);
-    const land = COUNTRY[(ev[0] || pl[0])?.country] || '';
-    write(`/party-agenda/${slug(r)}`, layout({
-      path: `/party-agenda/${slug(r)}`, title: `Swingers parties & clubs in ${r} | Party agenda | Lick or Lie`,
-      description: `Swingers parties, couples clubs and adult events in ${r}${land ? ', ' + land : ''}. ${ev.length} upcoming parties and ${pl.length} clubs, updated weekly.`,
-      body: `<h1>Parties in ${esc(r)}</h1><p class="lead">Upcoming swingers and adult parties in ${esc(r)}${land ? ', ' + esc(land) : ''}, straight from the organisers. Updated every Monday.</p>${playCta('See distances from my town')}
-<h2>Upcoming parties</h2><ul class="list">${ev.map(eventLi).join('') || '<li>No parties announced yet. Check back next week.</li>'}</ul>
-${pl.length ? `<h2>Clubs and saunas</h2><ul class="list">${pl.map(p => `<li>${p.url ? `<a href="${esc(p.url)}" rel="nofollow noopener" target="_blank">` : ''}<span class="t">${esc(p.name)}</span><br><span class="muted">${esc([p.city, p.category].filter(Boolean).join(' · '))}</span>${p.description ? `<br>${esc(p.description)}` : ''}${p.url ? '</a>' : ''}</li>`).join('')}</ul>` : ''}
-<h2>Other regions</h2>${regionChips}`,
-      jsonld: ev.slice(0, 30).map(eventLd),
-    }));
-  }
-
-  /* ---------- Clubs ---------- */
-  write('/clubs', layout({
-    path: '/clubs', title: 'Swingers clubs & couples clubs Netherlands and Belgium | Lick or Lie',
-    description: `${places.length} swingers clubs, couples clubs and erotic saunas in the Netherlands and Belgium, by region.`,
-    body: `<h1>Clubs &amp; saunas</h1><p class="lead">Couples clubs, swingers clubs and erotic saunas in the Netherlands and Belgium, grouped by region.</p>${playCta('Find clubs near me')}
-${regions.map(r => { const pl = places.filter(p => p.region === r); return pl.length ? `<h2><a href="/party-agenda/${slug(r)}/" style="color:inherit">${esc(r)}</a></h2><ul class="list">${pl.map(p => `<li><span class="t">${esc(p.name)}</span><br><span class="muted">${esc([p.city, p.category].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul>` : ''; }).join('')}`,
-  }));
+  /* ---------- Agenda + clubs (en + nl) ---------- */
+  writeAgendaPages({ events, places, write, layout, esc, slug });
 
   /* ---------- Blog ---------- */
   write('/blog', layout({
@@ -173,7 +140,7 @@ ${regions.map(r => { const pl = places.filter(p => p.region === r); return pl.le
 <meta property="og:type" content="website"><meta property="og:title" content="Lick or Lie · Truth or dare for grown-ups"><meta property="og:description" content="Free truth or dare for couples, friends and swingers. 18+."><meta property="og:url" content="${SITE}/">
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Lick or Lie', url: SITE, applicationCategory: 'GameApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' } })}</script>
 </head>`).replace('<div id="root" class="select-none"></div>', `<div id="root" class="select-none"></div>
-<noscript><h1>Lick or Lie · Truth or dare for grown-ups</h1><p>Free truth or dare for <a href="/truth-or-dare-for-couples/">couples</a>, <a href="/truth-or-dare-for-friends/">friends</a> and <a href="/truth-or-dare-for-swingers/">swingers</a>. See the <a href="/party-agenda/">party agenda</a>.</p></noscript>`);
+<noscript><h1>Lick or Lie · Truth or dare for grown-ups</h1><p>Free truth or dare for <a href="/truth-or-dare-for-couples/">couples</a>, <a href="/truth-or-dare-for-friends/">friends</a> and <a href="/truth-or-dare-for-swingers/">swingers</a>. See the <a href="/party-agenda/">party agenda</a> or the <a href="/nl/party-agenda/" hreflang="nl">Nederlandse agenda</a>.</p></noscript>`);
   writeFileSync(join(DIST, 'index.html'), appHtml);
   pages.unshift('/');
 
