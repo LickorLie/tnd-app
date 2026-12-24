@@ -72,7 +72,13 @@ const WorldCitySearch: React.FC<{ value: string; onPick: (hit: CityHit) => void;
       searchNominatim(q.trim())
         .then(hits => {
           const have = new Set(local.map(c => `${norm(c.name)}|${c.country}`));
-          setRemote(hits.filter(h => !have.has(`${norm(h.name)}|${h.country}`)));
+          setRemote(hits.filter(h => {
+            // Zelfde plaats maar één keer tonen (OpenStreetMap geeft vaak stad én gemeente)
+            const key = `${norm(h.name)}|${h.country}`;
+            if (have.has(key) || have.has(`${key}|${h.region}`)) return false;
+            have.add(`${key}|${h.region}`);
+            return true;
+          }));
         })
         .catch(() => setFailed(true))
         .finally(() => setLoading(false));
@@ -107,14 +113,14 @@ const WorldCitySearch: React.FC<{ value: string; onPick: (hit: CityHit) => void;
           {local.map(c => (
             <li key={`l-${c.name}-${c.country}`}>
               <button type="button" role="option" onClick={() => pick(c)} className="w-full text-left px-3 py-2.5 text-[15px] hover:bg-paper-hover flex justify-between gap-2">
-                <span>{c.name}</span><span className="text-muted text-[13px]">{c.region || c.country}</span>
+                <span>{c.name}</span><span className="text-muted text-[13px]">{[c.region, c.country].filter(Boolean).join(' · ')}</span>
               </button>
             </li>
           ))}
           {remote.map(c => (
             <li key={`r-${c.name}-${c.country}-${c.lat}`}>
               <button type="button" role="option" onClick={() => pick(c)} className="w-full text-left px-3 py-2.5 text-[15px] hover:bg-paper-hover flex justify-between gap-2">
-                <span>{c.name}</span><span className="text-muted text-[13px]">{c.region || c.country}</span>
+                <span>{c.name}</span><span className="text-muted text-[13px]">{[c.region, c.country].filter(Boolean).join(' · ')}</span>
               </button>
             </li>
           ))}
