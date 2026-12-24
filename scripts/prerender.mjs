@@ -71,6 +71,12 @@ ${playCta('Start the game')}
     }));
   }
 
+  /* ---------- Onbekende adressen ---------- */
+  writeFileSync(join(DIST, '404.html'), layout({
+    path: '/404', noindex: true, title: 'Page not found | Lick or Lie', description: '',
+    body: `<h1>This page does not exist</h1><p class="lead">Maybe it slipped away for a private dance.</p>${playCta('Play the game')}<p><a href="/party-agenda/">See the party agenda</a></p>`,
+  }));
+
   /* ---------- Startpagina: meta toevoegen aan de app ---------- */
   const appHtml = readFileSync(join(DIST, 'index.html'), 'utf8').replace('</head>', `
 <meta name="description" content="Lick or Lie is a free truth or dare game for grown-ups: for couples, friends and swingers. Sweet to Wet &amp; Wild, on one phone, no account. 18+.">

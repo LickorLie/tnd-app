@@ -43,7 +43,7 @@ const Featured: React.FC<{ d: Deal }> = ({ d }) => (
     <SponsorCard>
       <Img d={d} className="aspect-[16/9]" />
       <div className="p-4">
-        <p className="text-[12px] font-bold tracking-[0.12em] uppercase text-rouge-text mb-0.5">Pick of the week</p>
+        <p className="text-[12px] font-bold tracking-[0.12em] uppercase text-[#A3123A] mb-0.5">Pick of the week</p>
         <div className="font-serif text-[26px] font-[550] leading-[1.15]">{d.title}</div>
         {d.description && <p className="text-[15px] text-sponsor-muted mt-1.5">{d.description}</p>}
         {d.perk && <p className="flex items-start gap-1.5 text-[14px] font-semibold mt-2"><Check size={16} strokeWidth={2} className="text-ok shrink-0 mt-0.5" />{d.perk}</p>}

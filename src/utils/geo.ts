@@ -12,6 +12,20 @@ export const COUNTRIES: { code: string; name: string; regions: string[] }[] = [
   { code: 'FR', name: 'France', regions: [] },
   { code: 'ES', name: 'España', regions: [] },
   { code: 'US', name: 'United States', regions: [] },
+  { code: 'AT', name: 'Austria', regions: [] },
+  { code: 'CA', name: 'Canada', regions: [] },
+  { code: 'CZ', name: 'Czechia', regions: [] },
+  { code: 'DK', name: 'Denmark', regions: [] },
+  { code: 'GR', name: 'Greece', regions: [] },
+  { code: 'IE', name: 'Ireland', regions: [] },
+  { code: 'IT', name: 'Italy', regions: [] },
+  { code: 'LU', name: 'Luxembourg', regions: [] },
+  { code: 'MX', name: 'Mexico', regions: [] },
+  { code: 'PL', name: 'Poland', regions: [] },
+  { code: 'PT', name: 'Portugal', regions: [] },
+  { code: 'SE', name: 'Sweden', regions: [] },
+  { code: 'CH', name: 'Switzerland', regions: [] },
+  { code: 'TH', name: 'Thailand', regions: [] },
 ];
 
 export type Place = { country: string; region: string; city?: string; lat?: number; lng?: number; radius?: number };
@@ -67,7 +81,10 @@ export function itemDistance(item: Located, place: Place): number | null {
 const KEY = 'lol_place';
 
 export function countryName(code: string) {
-  return COUNTRIES.find(c => c.code === code)?.name || code || 'Worldwide';
+  if (!code) return 'Worldwide';
+  const known = COUNTRIES.find(c => c.code === code)?.name;
+  if (known) return known;
+  try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) || code; } catch { return code; }
 }
 
 export type PlaceCtl = { reset: () => void; custom: boolean };

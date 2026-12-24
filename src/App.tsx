@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import BonusRoundAd from './components/BonusRoundAd';
 import ShareMenu from './components/ShareMenu';
 import AgeGate from './components/AgeGate';
@@ -8,9 +8,6 @@ import { Btn, Sheet, LEVEL_EMOJI, LEVELS, LEVEL_VAR } from './components/ui';
 import { dur, ease } from './utils/motion';
 import { EditionPicker, PlayerSetup } from './screens/PlayScreens';
 import GameScreen from './screens/GameScreen';
-import Social from './screens/Social';
-import Deals from './screens/Deals';
-import More from './screens/More';
 import { GameLevel, GameTheme, Player, Question } from './types';
 import { selectQuestion, resetSeenQuestions, getSeenQuestions, setSeenQuestions } from './utils/questionSelector';
 import { loadGame, saveGame, clearGame } from './utils/gameSession';
@@ -26,6 +23,18 @@ if (restored) setSeenQuestions(restored.seen);
 import { usePlace } from './utils/geo';
 import { useNewDeals } from './utils/deals';
 import { track } from './utils/analytics';
+import { questions, loadQuestions } from './data/questions';
+
+
+// Los geladen, zodat het spel zelf sneller start; na de start alvast op de achtergrond opgehaald
+const loadSocial = () => import('./screens/Social');
+const loadDealsScreen = () => import('./screens/Deals');
+const loadMore = () => import('./screens/More');
+const Social = lazy(loadSocial);
+const Deals = lazy(loadDealsScreen);
+const More = lazy(loadMore);
+setTimeout(() => { [loadSocial, loadDealsScreen, loadMore].forEach(load => load().catch(() => { /* opnieuw bij openen */ })); }, 4000);
+
 const App: React.FC = () => {
   const [ageConfirmed, setAgeConfirmed] = useState<boolean>(() => {
     try { return localStorage.getItem('age_confirmed') === '1'; } catch { return false; }
@@ -53,7 +62,9 @@ const App: React.FC = () => {
   const [gameTheme, setGameTheme] = useState<GameTheme>(restored?.gameTheme ?? 'friends');
   const [gameStartTime, setGameStartTime] = useState<number | null>(restored?.gameStartTime ?? null);
   const [isGameActive, setIsGameActive] = useState<boolean>(restored?.isGameActive ?? false);
-  const [countdown, setCountdown] = useState<number>(30);
+  const [countdown, setCountdown] = useState<number>(restored?.currentQuestion?.timer || 30);
+  const [starting, setStarting] = useState<boolean>(false);
+  const [startError, setStartError] = useState<boolean>(false);
   const [showShareMenu, setShowShareMenu] = useState<boolean>(false);
   const [showRules, setShowRules] = useState<boolean>(false);
   const [showThemeSelection, setShowThemeSelection] = useState<boolean>(restored?.showThemeSelection ?? true);
@@ -109,22 +120,16 @@ const App: React.FC = () => {
   };
 
   useEffect(() => {
-    let timer: NodeJS.Timeout;
     // Pauzeert tijdens een level-up bonus-ronde/ad: anders loopt de countdown
     // onzichtbaar door en is de speler alweer bij een nieuwe vraag zodra de ad stopt.
-    if (isGameActive && currentQuestion && timerStarted && gameType === 'dare' && !pendingLevel) {
-      timer = setInterval(() => {
-        setCountdown(prev => {
-          if (prev <= 1) {
-            moveToNextPlayer();
-            return currentQuestion.timer || 30; // Reset to default timer or 60 seconds
-          }
-          return prev - 1;
-        });
-      }, 1000);
-    }
-    return () => clearInterval(timer);
-  }, [isGameActive, currentQuestion, timerStarted, gameType, players, pendingLevel]);
+    if (!isGameActive || !currentQuestion || !timerStarted || gameType !== 'dare' || pendingLevel) return;
+    const timer = setTimeout(() => {
+      if (countdown <= 1) moveToNextPlayer();
+      else setCountdown(countdown - 1);
+    }, 1000);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isGameActive, currentQuestion, timerStarted, gameType, countdown, pendingLevel]);
 
   // Spelers onthouden op dit apparaat (alleen naam, geslacht, geaardheid)
   useEffect(() => {
@@ -201,8 +206,12 @@ const App: React.FC = () => {
     }
   };
 
-  const handleStartGameAfterRules = () => {
-
+  const handleStartGameAfterRules = async () => {
+    // Trage of weggevallen verbinding: eerst zeker weten dat de kaarten er zijn
+    setStarting(true); setStartError(false);
+    const ready = await loadQuestions();
+    setStarting(false);
+    if (!ready) { setStartError(true); return; }
     setShowRules(false);
     setIsGameActive(true);
     setGameStartTime(Date.now());
@@ -240,12 +249,13 @@ const App: React.FC = () => {
     );
   };
 
+  const patchCurrent = (patch: (p: Player) => Partial<Player>) =>
+    setPlayers(prev => prev.map((p, i) => (i === currentPlayerIndex ? { ...p, ...patch(p) } : p)));
+
   const moveToNextPlayer = () => {
-    setPlayers(prevPlayers => {
-      const newPlayers = [...prevPlayers];
-      newPlayers[currentPlayerIndex].questionsAnswered++;
-      return newPlayers;
-    });
+    // Net ververst en de kaarten zijn er nog niet: eerst laden, dan pas verder
+    if (!questions) { loadQuestions().then(ok => { if (ok) moveToNextPlayer(); }); return; }
+    patchCurrent(p => ({ questionsAnswered: p.questionsAnswered + 1 }));
     
     const nextIndex = (currentPlayerIndex + 1) % players.length;
     setCurrentPlayerIndex(nextIndex);
@@ -255,22 +265,14 @@ const App: React.FC = () => {
   };
 
   const handleUseJoker = () => {
-    setPlayers(prevPlayers => {
-      const newPlayers = [...prevPlayers];
-      newPlayers[currentPlayerIndex].jokersLeft--;
-      track('joker_used', { level: gameLevel });
-      return newPlayers;
-    });
+    patchCurrent(p => ({ jokersLeft: Math.max(0, p.jokersLeft - 1) }));
+    track('joker_used', { level: gameLevel });
     moveToNextPlayer();
   };
 
   const handleUsePass = () => {
-    setPlayers(prevPlayers => {
-      const newPlayers = [...prevPlayers];
-      newPlayers[currentPlayerIndex].passesLeft--;
-      track('pass_used', { level: gameLevel });
-      return newPlayers;
-    });
+    patchCurrent(p => ({ passesLeft: Math.max(0, p.passesLeft - 1) }));
+    track('pass_used', { level: gameLevel });
     moveToNextPlayer();
   };
 
@@ -355,9 +357,11 @@ const App: React.FC = () => {
       {isXmasActive() && <XmasDecor piles={activeTab === 'play' && showThemeSelection && !inGame} />}
       <main className="flex-1 min-h-0">
         {activeTab === 'play' && renderPlay()}
+        <Suspense fallback={<p className="py-16 text-center text-muted">Loading…</p>}>
         {activeTab === 'social' && <Social place={place} onPlace={setPlace} ctl={placeCtl} />}
         {activeTab === 'deals' && <Deals place={place} onPlace={setPlace} ctl={placeCtl} />}
         {activeTab === 'more' && <More adFree={adFree} onAdFreeChange={setAdFreeFlag} />}
+        </Suspense>
       </main>
 
       <CookieBanner />
@@ -375,7 +379,8 @@ const App: React.FC = () => {
           <li><b>Levels</b> <span className="text-muted">Sweet 🍒 → Hot 🌶️ → Sexy 🍑 → Spicy 🥵 → Wet &amp; Wild 💦</span></li>
           <li><b>Consent</b> <span className="text-muted">Agree on a safeword. Anyone can stop at any time.</span></li>
         </ul>
-        <Btn variant="primary" full onClick={handleStartGameAfterRules}>Let's play</Btn>
+        {startError && <p className="text-[13px] text-rouge-text mb-2">Couldn't load the cards. Check your connection and try again.</p>}
+        <Btn variant="primary" full disabled={starting} onClick={handleStartGameAfterRules}>{starting ? 'Shuffling the cards…' : "Let's play"}</Btn>
       </Sheet>
 
       {/* Eenmalige uitleg over geslacht/geaardheid */}
@@ -408,8 +413,12 @@ const App: React.FC = () => {
           track('share', { platform });
           if (platform === 'whatsapp') window.open(`https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`, '_blank');
           else if (platform === 'sms') window.open(`sms:?body=${encodeURIComponent(`${shareText} ${shareUrl}`)}`, '_blank');
-          else { try { await navigator.share({ title: 'Lick or Lie', text: shareText, url: shareUrl }); } catch { /* ignore */ } }
+          else {
+            // Dit menu verschijnt alleen als de browser zelf niet kan delen: link kopiëren
+            try { await navigator.clipboard.writeText(`${shareText} ${shareUrl}`); return true; } catch { return false; }
+          }
           setShowShareMenu(false);
+          return false;
         }}
       />
     </div>

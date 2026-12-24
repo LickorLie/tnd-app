@@ -28,9 +28,9 @@ const Contact: React.FC = () => {
     <form onSubmit={submit} className="space-y-3">
       <Segmented value={form.type} onChange={v => setForm({ ...form, type: v })}
         options={[{ value: 'idea', label: 'Idea' }, { value: 'feedback', label: 'Feedback' }, { value: 'partner', label: 'Partner' }]} />
-      <input required placeholder="Name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className={field} />
-      <input required type="email" placeholder="Email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className={field} />
-      <textarea required rows={5} placeholder="Your message" value={form.message} onChange={e => setForm({ ...form, message: e.target.value })} className={`${field} h-auto py-3`} />
+      <input required maxLength={100} aria-label="Name" placeholder="Name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className={field} />
+      <input required type="email" aria-label="Email" placeholder="Email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className={field} />
+      <textarea required rows={5} maxLength={4000} aria-label="Your message" placeholder="Your message" value={form.message} onChange={e => setForm({ ...form, message: e.target.value })} className={`${field} h-auto py-3`} />
       {state === 'error' && <p className="flex items-center gap-1 text-[13px] text-rouge-text"><AlertCircle size={14} />Something went wrong. Please try again later.</p>}
       <Btn variant="primary" full type="submit" disabled={state === 'sending'}>Send</Btn>
     </form>
@@ -48,7 +48,7 @@ const Rules: React.FC = () => (
       ['Levels', 'Sweet 🍒 → Hot 🌶️ → Sexy 🍑 → Spicy 🥵 → Wet & Wild 💦. The game gets bolder as you play.'],
       ['Consent', 'Only if you both want to. Anyone can stop at any time. Agree on a safeword before you start.'],
     ].map(([t, d]) => (
-      <div key={t} className="border-b border-sand pb-3"><h3 className="font-serif text-[22px] t-display">{t}</h3><p className="text-muted">{d}</p></div>
+      <div key={t} className="border-b border-sand pb-3"><h2 className="font-serif text-[22px] t-display">{t}</h2><p className="text-muted">{d}</p></div>
     ))}
   </div>
 );
@@ -65,6 +65,7 @@ const Privacy: React.FC = () => (
     <p>Player names, genders and orientations stay on your device. We never store them.</p>
     <p><button onClick={() => window.dispatchEvent(new Event('open-cookie-settings'))} className="underline underline-offset-4 font-medium">Cookie settings 🍪</button></p>
     <p className="text-muted">With your permission we use Google Analytics cookies to count anonymous game events (for example: a game started, a level was reached). To show deals and events near you, we read only your country from your connection; your chosen region stays on your device. Messages you send through the contact form are only used to reply to you.</p>
+    <p className="text-muted">When you search for a city, the letters you type go to OpenStreetMap to find the place. When you remove ads, Stripe handles the payment; we keep your email address so you can restore your purchase.</p>
   </div>
 );
 
@@ -123,7 +124,7 @@ const RestorePurchase: React.FC<{ onRestored: () => void }> = ({ onRestored }) =
         <input
           required
           type="email"
-          placeholder="Email used at checkout"
+          aria-label="Email used at checkout" placeholder="Email used at checkout"
           value={email}
           onChange={e => { setEmail(e.target.value); setState('idle'); }}
           className="flex-1 h-10 px-3 text-[14px] rounded-field bg-paper border border-sand-strong placeholder:text-muted outline-none hover:border-muted focus:border-2 focus:border-focus"

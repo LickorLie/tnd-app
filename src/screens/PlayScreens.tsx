@@ -89,6 +89,7 @@ export const PlayerSetup: React.FC<{
           value={form.name}
           onChange={e => setForm({ ...form, name: e.target.value })}
           placeholder="Player name"
+          aria-label="Player name"
           maxLength={20}
           aria-invalid={duplicate && !!form.name.trim()}
           className={`w-full h-12 px-3.5 rounded-field bg-paper border placeholder:text-muted outline-none hover:border-muted focus:border-2 focus:border-focus ${duplicate && form.name.trim() ? "border-2 border-rouge" : "border-sand-strong"}`}
@@ -117,7 +118,7 @@ export const PlayerSetup: React.FC<{
         {players.length === 0 && <li className="py-8 text-center text-muted text-[15px]">Add at least two players to start.</li>}
         {players.length > 1 && (
           <li className="py-3">
-            <button onClick={onRemoveAll} className="text-[13px] text-muted underline underline-offset-4 hover:text-ink">Remove all players</button>
+            <button onClick={() => { setEditing(null); onRemoveAll(); }} className="text-[13px] text-muted underline underline-offset-4 hover:text-ink">Remove all players</button>
           </li>
         )}
       </ul>
@@ -131,7 +132,7 @@ export const PlayerSetup: React.FC<{
       <Sheet open={menuFor !== null} onClose={() => setMenuFor(null)} title={menuFor !== null ? players[menuFor]?.name : ''}>
         <div className="flex flex-col gap-2">
           <Btn full onClick={() => { if (menuFor === null) return; const p = players[menuFor]; setForm({ name: p.name, gender: p.gender, orientation: p.orientation }); setEditing(menuFor); setMenuFor(null); }}>Edit</Btn>
-          <Btn full onClick={() => { if (menuFor !== null) onRemove(menuFor); setMenuFor(null); }}>Remove</Btn>
+          <Btn full onClick={() => { if (menuFor !== null) { onRemove(menuFor); setEditing(null); if (editing !== null) setForm({ ...form, name: '' }); } setMenuFor(null); }}>Remove</Btn>
         </div>
       </Sheet>
     </div>

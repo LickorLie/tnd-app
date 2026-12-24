@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ExternalLink } from 'lucide-react';
 import { supabase } from '../utils/supabase';
@@ -23,6 +23,9 @@ const BonusRoundAd: React.FC<BonusRoundAdProps> = ({ level, actor, players, onCo
   const [timeLeft, setTimeLeft] = useState(DEFAULT_AD_SECONDS);
   const [adData, setAdData] = useState<any>(null);
   const [penalty, setPenalty] = useState<'none' | 'pass' | 'drink' | null>(null);
+  // De aftelklok hieronder start één keer; via deze ref ziet hij ook een keuze die later is gemaakt
+  const penaltyRef = useRef<'none' | 'pass' | 'drink'>('none');
+  const choose = (p: 'pass' | 'drink') => { penaltyRef.current = p; setPenalty(p); setChoosing(false); };
   const [choosing, setChoosing] = useState(false);
 
   const partner = useMemo(() => {
@@ -66,32 +69,30 @@ const BonusRoundAd: React.FC<BonusRoundAdProps> = ({ level, actor, players, onCo
 
   useEffect(() => {
     if (!adReady) return;
-    setTimeLeft(adSeconds);
+    let left = adSeconds;
+    let done: ReturnType<typeof setTimeout>;
+    setTimeLeft(left);
     const timer = setInterval(() => {
-      setTimeLeft(prev => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          track('bonus_round_done', { level, penalty: penalty ?? 'none' });
-          setTimeout(() => onComplete(penalty ?? 'none'), 400);
-          return 0;
-        }
-        return prev - 1;
-      });
+      left -= 1;
+      setTimeLeft(left);
+      if (left > 0) return;
+      clearInterval(timer);
+      track('bonus_round_done', { level, penalty: penaltyRef.current });
+      done = setTimeout(() => onComplete(penaltyRef.current), 400);
     }, 1000);
-    return () => clearInterval(timer);
+    return () => { clearInterval(timer); clearTimeout(done); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [adReady, adSeconds]);
 
   const handleAdClick = () => {
     if (!adData) return;
     track('sponsor_click', { placement: 'bonus_round', sponsor: String(adData.title ?? '') });
-    window.open(adData.link, '_blank');
   };
 
   return (
     <motion.div initial={{ opacity: 1 }} className="fixed inset-0 z-50 flex flex-col bg-cream">
       <div className="h-[3px] bg-sand">
-        <motion.div className="h-full bg-rouge-display" initial={{ width: '100%' }} animate={{ width: '0%' }} transition={{ duration: adSeconds, ease: 'linear' }} />
+        <motion.div className="h-full bg-rouge-display" initial={{ width: '100%' }} animate={{ width: adReady ? '0%' : '100%' }} transition={{ duration: adSeconds, ease: 'linear' }} />
       </div>
       <div className="flex items-center justify-between px-5 h-14">
         <Wordmark className="text-[22px]" />
@@ -120,10 +121,10 @@ const BonusRoundAd: React.FC<BonusRoundAdProps> = ({ level, actor, players, onCo
           )}
           {choosing && !penalty && (
             <div className="flex gap-2 mt-3">
-              <Btn className="flex-1" disabled={actor.passesLeft === 0} onClick={() => { setPenalty('pass'); setChoosing(false); }}>
+              <Btn className="flex-1" disabled={actor.passesLeft === 0} onClick={() => choose('pass')}>
                 Use pass ({actor.passesLeft})
               </Btn>
-              <Btn className="flex-1" onClick={() => { setPenalty('drink'); setChoosing(false); }}>
+              <Btn className="flex-1" onClick={() => choose('drink')}>
                 Take a shot 🥃
               </Btn>
             </div>

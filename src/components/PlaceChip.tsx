@@ -113,7 +113,7 @@ const PlaceChip: React.FC<Props> = ({ place, onChange, ctl, count, noun = ['part
   return (
     <>
       <div className="flex items-center gap-2 mb-3">
-        <button type="button" onClick={openSheet} aria-label="Change location"
+        <button type="button" onClick={openSheet} aria-haspopup="dialog" title="Change location"
           className="flex-1 min-w-0 flex items-center gap-2 h-11 px-3.5 rounded-btn bg-paper border border-sand-strong hover:bg-paper-hover transition text-left">
           <MapPin size={16} strokeWidth={1.75} className="shrink-0 text-rouge-text" />
           <span className="flex-1 min-w-0 truncate text-[15px] font-semibold">{label}</span>

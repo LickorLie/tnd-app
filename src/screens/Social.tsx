@@ -4,7 +4,7 @@ import { ChevronLeft, AlertCircle, ExternalLink, MapPin, ArrowRight } from 'luci
 import { supabase } from '../utils/supabase';
 import { track } from '../utils/analytics';
 import { dealFor, Deal } from '../utils/deals';
-import { Place, PlaceCtl, matchesPlace, itemDistance, formatTrip } from '../utils/geo';
+import { Place, PlaceCtl, matchesPlace, itemDistance, formatTrip, countryName } from '../utils/geo';
 import { eventDay, eventTime, dayToDate, isCurrent } from '../utils/eventTime';
 import { Btn, Chip, Pill, Segmented, ScreenTitle } from '../components/ui';
 import PlaceChip from '../components/PlaceChip';
@@ -121,8 +121,8 @@ function nearestParty(rows: EventRow[], place: Place): { city: string; km: numbe
     for (const r of withCity) { const km = itemDistance(r, place); if (km != null && (!best || km < best.km)) best = { city: r.city as string, km }; }
     return best;
   }
-  const same = withCity.find(r => r.country === place.country) || withCity[0];
-  return { city: same.city as string, km: null };
+  const same = withCity.find(r => r.country === place.country);
+  return same ? { city: same.city as string, km: null } : null;
 }
 
 const Agenda: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceCtl }> = ({ place, onPlace, ctl }) => {
@@ -167,7 +167,12 @@ const Agenda: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceC
           <Empty>{dateFilter ? 'No parties on this date here yet 📅' : spice ? 'No parties at this spice level here yet 🌶️' : near ? 'No parties near you yet. Try a bigger radius 📍' : 'No parties in your region yet. Check back soon 📅'}</Empty>
           {!spice && !dateFilter && (() => {
             const n = nearestParty(rows, place);
-            return n ? <p className="text-center text-[14px] -mt-4 pb-6">Nearest parties: <b>{n.city}</b>{n.km != null && ` · ${formatTrip(n.km)}`}</p> : null;
+            return (
+              <div className="text-center text-[14px] -mt-4 pb-6">
+                {n && <p className="mb-3">Nearest parties: <b>{n.city}</b>{n.km != null && ` · ${formatTrip(n.km)}`}</p>}
+                <Btn onClick={() => onPlace({ country: '', region: '' })}>🌍 Show all {rows.length} parties</Btn>
+              </div>
+            );
           })()}
         </>
       ) : (
@@ -316,8 +321,8 @@ const Clubs: React.FC<{ place: Place }> = ({ place }) => {
     <ul className="space-y-3">
       {sorted.map((p, i) => (
         <li key={p.id}>
-          {!near && (i === 0 || sorted[i - 1].region !== p.region) && (
-            <p className="text-[12px] font-bold tracking-[0.12em] uppercase text-rouge-text mt-5 mb-2 first:mt-0">{p.region || 'Other'}{p.country === 'BE' ? ' · BE' : ''}</p>
+          {!near && (i === 0 || sorted[i - 1].region !== p.region || sorted[i - 1].country !== p.country) && (
+            <p className="text-[12px] font-bold tracking-[0.12em] uppercase text-rouge-text mt-5 mb-2 first:mt-0">{[p.region, (!place.country || !p.region) && p.country && countryName(p.country)].filter(Boolean).join(' · ') || 'Other'}</p>
           )}
           <a href={p.url || undefined} target="_blank" rel="noopener noreferrer" onClick={() => track('place_click', { place: p.name })}
             className="block bg-paper border border-sand rounded-card p-4 hover:bg-paper-hover hover:border-sand-strong active:scale-[0.99] transition duration-[120ms]">
@@ -403,7 +408,7 @@ const Partners: React.FC<{ place: Place }> = ({ place }) => {
 /* ---------- Kaart insturen ---------- */
 const SubmitCard: React.FC = () => {
   const [type, setType] = useState<'truth' | 'dare'>('dare');
-  const [level, setLevel] = useState<'Sweet' | 'Sexy' | 'Spicy' | 'WetnWild'>('Sexy');
+  const [level, setLevel] = useState<'Sweet' | 'Hot' | 'Sexy' | 'Spicy' | 'WetnWild'>('Sexy');
   const [text, setText] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
 
@@ -432,13 +437,13 @@ const SubmitCard: React.FC = () => {
       <h2 className="font-serif text-[28px] leading-tight t-display">Send in your own card ✍️</h2>
       <Segmented value={type} onChange={setType} options={[{ value: 'truth', label: 'Truth' }, { value: 'dare', label: 'Dare' }]} />
       <div className="flex flex-wrap gap-2">
-        {(['Sweet', 'Sexy', 'Spicy', 'WetnWild'] as const).map(l => (
+        {(['Sweet', 'Hot', 'Sexy', 'Spicy', 'WetnWild'] as const).map(l => (
           <Chip key={l} active={level === l} onClick={() => setLevel(l)}>
             {l === 'WetnWild' ? 'Wet & Wild' : l}
           </Chip>
         ))}
       </div>
-      <textarea value={text} onChange={e => setText(e.target.value)} maxLength={300} rows={4} placeholder="Your question or dare… use [partner] for another player"
+      <textarea value={text} onChange={e => setText(e.target.value)} maxLength={300} rows={4} aria-label="Your question or dare" placeholder="Your question or dare… use [partner] for another player"
         className="w-full p-3.5 rounded-field bg-paper border border-sand-strong placeholder:text-muted outline-none hover:border-muted focus:border-2 focus:border-focus" />
       <p className="text-[13px] text-muted">We check every card before it goes into the game 🫣 Don't include names or personal details.</p>
       {state === 'error' && <p className="flex items-center gap-1 text-[13px] text-rouge-text"><AlertCircle size={14} />Something went wrong. Please try again later.</p>}

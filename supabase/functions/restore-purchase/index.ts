@@ -25,11 +25,14 @@ Deno.serve(async (req: Request) => {
   try {
     const { email } = await req.json();
     if (!email || typeof email !== 'string') throw new Error('missing email');
+    // Alleen een echt adres: % en * zijn jokertekens in ilike en zouden elk adres laten matchen
+    const address = email.trim();
+    if (address.length > 254 || !/^[^\s@%*,()\\]+@[^\s@%*,()\\]+\.[^\s@%*,()\\]+$/.test(address)) throw new Error('invalid email');
 
     const { data, error } = await supabase
       .from('purchases')
       .select('id')
-      .ilike('email', email.trim())
+      .ilike('email', address.replace(/_/g, '\\_'))
       .limit(1);
 
     if (error) throw error;

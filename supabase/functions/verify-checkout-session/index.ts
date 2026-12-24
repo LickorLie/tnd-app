@@ -36,7 +36,7 @@ Deno.serve(async (req: Request) => {
 
     if (paid) {
       const email = session.customer_details?.email;
-      const optIn = session.custom_fields?.find(f => f.key === 'marketing_opt_in')?.checkbox?.value ?? false;
+      const optIn = session.custom_fields?.find(f => f.key === 'marketing_opt_in')?.dropdown?.value === 'yes';
       if (email) {
         const { error } = await supabase.from('purchases').upsert(
           {

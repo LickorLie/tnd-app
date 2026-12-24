@@ -124,7 +124,7 @@ const WorldCitySearch: React.FC<{ value: string; onPick: (hit: CityHit) => void;
             </li>
           )}
           {!local.length && !remote.length && q.trim().length === 2 && !loading && (
-            <li className="px-3 py-2.5 text-[14px] text-muted">Keep typing… (2 more letters to search worldwide)</li>
+            <li className="px-3 py-2.5 text-[14px] text-muted">Keep typing… (1 more letter to search worldwide)</li>
           )}
           {(remote.length > 0) && (
             <li className="px-3 py-1.5 text-[11px] text-muted border-t border-sand mt-1">Results via OpenStreetMap</li>
