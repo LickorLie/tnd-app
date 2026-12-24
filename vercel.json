@@ -2,9 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     { "source": "/sitemap-agenda.xml", "destination": "/api/agenda?p=sitemap-agenda.xml" },
-    { "source": "/:section(party-agenda|clubs)", "destination": "/api/agenda?p=:section" },
-    { "source": "/:section(party-agenda|clubs)/:rest*", "destination": "/api/agenda?p=:section/:rest*" },
-    { "source": "/nl/:rest*", "destination": "/api/agenda?p=nl/:rest*" }
+    { "source": "/:p((?:nl/)?(?:party-agenda|clubs)(?:/.*)?)", "destination": "/api/agenda?p=:p" }
   ],
   "functions": {
     "api/agenda.js": { "includeFiles": "src/utils/{supabase.ts,eventZones.json}" }
