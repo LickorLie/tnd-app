@@ -3,6 +3,7 @@ import { MapPin, LocateFixed, ChevronDown, X, AlertCircle } from 'lucide-react';
 import { CITIES, COUNTRIES, Place, PlaceCtl, countryName } from '../utils/geo';
 import { Btn, Segmented, Sheet } from './ui';
 import SearchSelect from './SearchSelect';
+import WorldCitySearch, { CityHit } from './WorldCitySearch';
 
 /* Locatiebalk boven de lijst: "📍 Antwerpen · within 50 km · 2 parties ▾".
    Keuzescherm met 2 tabs: Near me (eigen locatie) en Choose (land → stad → afstand).
@@ -91,12 +92,8 @@ const PlaceChip: React.FC<Props> = ({ place, onChange, ctl, count, noun = ['part
   // Keuzes in de tab "Choose a place": vrij zoeken op stad (land volgt automatisch),
   // of eerst land kiezen en dan (optioneel) een stad uit dát land.
   const pickCountry = (code: string) => setDraft({ country: code, region: '' });
-  const pickAnyCity = (key: string) => {
-    if (!key) return;
-    const [name, country] = key.split('|');
-    const c = CITIES.find(x => x.name === name && x.country === country);
-    if (!c) return;
-    setDraft(d => ({ country: c.country, region: '', city: c.name, lat: c.lat, lng: c.lng, radius: d.lat != null && !isNear(d) ? d.radius ?? 50 : 50 }));
+  const pickAnyCity = (hit: CityHit) => {
+    setDraft(d => ({ country: hit.country, region: hit.region, city: hit.name, lat: hit.lat, lng: hit.lng, radius: d.lat != null && !isNear(d) ? d.radius ?? 50 : 50 }));
   };
   const pickCity = (name: string) => {
     const c = CITIES.find(x => x.name === name && x.country === draft.country);
@@ -105,9 +102,7 @@ const PlaceChip: React.FC<Props> = ({ place, onChange, ctl, count, noun = ['part
   };
   const towns = CITIES.filter(x => x.country === draft.country);
   const pickedTown = draft.lat != null && !isNear(draft) ? draft.city || '' : '';
-  const pickedAnyCityKey = pickedTown ? `${draft.city}|${draft.country}` : '';
-  const anyCityOptions = [...CITIES].sort((a, b) => a.name.localeCompare(b.name))
-    .map(c => ({ value: `${c.name}|${c.country}`, label: c.name, hint: countryName(c.country) }));
+  const pickedCityLabel = pickedTown ? `${draft.city}${draft.country ? ` (${countryName(draft.country)})` : ''}` : '';
 
   const canSave = mode === 'pick' || isNear(draft);
   const save = () => {
@@ -166,9 +161,8 @@ const PlaceChip: React.FC<Props> = ({ place, onChange, ctl, count, noun = ['part
 
         {mode === 'pick' && (
           <>
-            <SearchSelect label="Search a city" value={pickedAnyCityKey} onChange={pickAnyCity} placeholder="Type a city, e.g. Antwerp"
-              options={anyCityOptions} />
-            <p className="text-[13px] text-muted -mt-2 mb-3">Or choose by country instead:</p>
+            <WorldCitySearch value={pickedCityLabel} onPick={pickAnyCity} placeholder="Type a city anywhere, e.g. Antwerp" />
+            <p className="text-[13px] text-muted mb-3">Or choose by country instead:</p>
             <SearchSelect label="Country" value={draft.country} onChange={pickCountry} placeholder="Choose a country"
               options={[{ value: '', label: '🌍 All countries' }, ...COUNTRIES.map(c => ({ value: c.code, label: c.name }))]} />
             {draft.country && towns.length > 0 && (
