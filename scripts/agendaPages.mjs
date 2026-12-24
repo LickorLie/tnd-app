@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 
 const SITE = 'https://www.lickorlie.com';
 const MIN_CITY_EVENTS = 5;
+export const AGENDA = '/adult-party-lifestyle-agenda';
+const VIBES = { 1: 'Flirty', 2: 'Playful', 3: 'Wild' };
 
 // Tijdzones worden gedeeld met de app (src/utils/eventTime.ts).
 const ZONES = JSON.parse(readFileSync(new URL('../src/utils/eventZones.json', import.meta.url), 'utf8'));
@@ -16,12 +18,11 @@ const tzOf = e => {
 const T = {
   en: {
     base: '', locale: 'en-GB',
-    home: 'Party agenda', clubs: 'Clubs', worldwide: 'worldwide', weekendPath: 'this-weekend',
+    home: 'Agenda', clubs: 'Clubs', worldwide: 'worldwide', weekendPath: 'this-weekend',
     country: c => new Intl.DisplayNames('en', { type: 'region' }).of(c),
     inThe: n => (/^(Netherlands|United)/.test(n) ? `the ${n}` : n),
-    agendaTitle: 'Swingers & adult party agenda worldwide | Lick or Lie',
-    agendaDesc: n => `${n} upcoming swingers parties, couples club nights and kinky events in the Netherlands, Belgium, the United States and beyond.`,
-    agendaH1: 'Party agenda 📅', agendaLead: 'Swingers parties, couples club nights and kinky events worldwide, with links to the organisers. Pick your country or region.',
+    agendaTitle: 'Adult Party Lifestyle Agenda: swingers parties & clubs | Lick or Lie',
+    agendaDesc: n => `${n} upcoming swingers parties, couples club nights and kinky events in the Netherlands, Belgium, the United States and beyond. Refreshed every Monday.`,
     placeTitle: n => `Swingers parties & clubs in ${n} | Party agenda | Lick or Lie`,
     placeDesc: (n, e, p) => `Swingers parties, couples clubs and adult events in ${n}: ${e} upcoming parties and ${p} clubs and organisers.`,
     placeH1: n => `Swingers parties in ${n}`, placeLead: n => `Upcoming swingers parties, club nights and kinky events in ${n}, with links to the organisers.`,
@@ -102,7 +103,8 @@ export function writeAgendaPages({ events, places, write, layout, esc, slug }) {
 
   for (const lang of ['en', 'nl']) {
     const t = T[lang], o = T[lang === 'en' ? 'nl' : 'en'];
-    const agenda = `${t.base}/party-agenda`;
+    const agenda = `${t.base}/party-agenda`;           // landen, regio's en steden
+    const main = lang === 'en' ? AGENDA : agenda;      // de volledige agenda
     const clubPath = c => `${t.base}/clubs/${clubSlug.get(c)}`;
     const countryPath = c => `${agenda}/${slug(T.en.country(c))}`;
     const name = c => t.country(c);
@@ -123,7 +125,7 @@ export function writeAgendaPages({ events, places, write, layout, esc, slug }) {
     const clubLi = c => `<li><a href="${clubPath(c)}/"><span class="t">${esc(c.name)}</span></a><br><span class="muted">${esc([c.city, c.category].filter(Boolean).join(' · '))}</span></li>`;
     const clubList = list => `<ul class="list">${list.map(clubLi).join('')}</ul>`;
     const chips = links => `<p class="chips">${links.map(([href, label]) => `<a href="${href}/">${esc(label)}</a>`).join('')}</p>`;
-    const cta = `<a class="cta" href="/">${t.cta} →</a>`;
+    const cta = `<a class="cta" href="${AGENDA}/">${t.cta} →</a>`;
     const crumbs = items => ({
       '@context': 'https://schema.org', '@type': 'BreadcrumbList',
       itemListElement: items.map(([href, label], i) => ({ '@type': 'ListItem', position: i + 1, name: label, item: `${SITE}${href}/` })),
@@ -134,13 +136,40 @@ export function writeAgendaPages({ events, places, write, layout, esc, slug }) {
       const alt = lang === 'en' ? { en: path, nl: other } : { en: other, nl: path };
       write(path, layout({
         path, lang, alternates: alt, noindex: !index, ...rest,
-        nav: [[agenda, t.home], [`${t.base}/clubs`, t.clubs], [other, t.other]],
+        nav: [[main, t.home], [`${t.base}/clubs`, t.clubs], [other, t.other]],
       }), index);
     };
 
     const countryChips = chips(countries.map(c => [countryPath(c), name(c)]));
-    page('/party-agenda', {
-      title: t.agendaTitle, description: t.agendaDesc(events.length),
+    if (lang === 'en') {
+      // Zelfde opmaak als src/screens/Agenda.tsx (klassen in src/agenda.css); de app neemt deze pagina over
+      const day = (e, o) => new Date(e.starts_at).toLocaleDateString('en-GB', { ...o, timeZone: tzOf(e) });
+      const first = [...events].sort((a, b) => localDay(a).localeCompare(localDay(b)) || a.starts_at.localeCompare(b.starts_at)).slice(0, 60);
+      const party = e => {
+        const time = new Date(e.starts_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: tzOf(e) });
+        const c = clubOf(e), v = VIBES[e.spice_level] ? e.spice_level : 0;
+        const where = [c ? `<a style="position:relative;z-index:1;color:inherit" href="${clubPath(c)}/">${esc(e.venue)}</a>` : esc(e.venue), ...[e.city, e.region].filter((x, i, a) => x && x !== e.venue && a.indexOf(x) === i).map(esc)].filter(Boolean).join(', ');
+        return `<div class="ag-party"><h2>${e.url ? `<a href="${esc(e.url)}" rel="nofollow noopener" target="_blank">${esc(e.title)}</a>` : esc(e.title)}</h2><p>${time === '00:00' ? '' : `${time} · `}${where}</p>${v ? `<p class="ag-vibe">${[1, 2, 3].map(n => `<i class="${n <= v ? 'on' : ''}"></i>`).join('')} ${VIBES[v]}</p>` : ''}</div>`;
+      };
+      const links = l => `<div class="ag-links">${l.map(([href, label]) => `<a class="ag-link" href="${href}/">${esc(label)}</a>`).join('')}</div>`;
+      page(AGENDA, {
+        relOther: '/party-agenda', app: true, title: t.agendaTitle, description: t.agendaDesc(events.length),
+        body: `<div class="ag"><header class="ag-top"><div class="ag-wrap"><h1>Adult Party Lifestyle Agenda</h1>
+<p class="ag-lead">Swingers parties, clubs and kinky nights near you. ${events.length} upcoming parties, refreshed every Monday.</p></div></header>
+<div class="ag-wrap ag-cols"><section aria-label="Parties">${uniq(first.map(localDay)).map(d => {
+  const list = first.filter(e => localDay(e) === d);
+  return `<div class="ag-day"><div class="ag-date"><small>${day(list[0], { weekday: 'short' })}</small><b>${day(list[0], { day: 'numeric' })}</b><small>${day(list[0], { month: 'short' })}</small></div><div>${list.map(party).join('')}</div></div>`;
+}).join('') || `<p>${t.none}</p>`}</section>
+<aside class="ag-side"><div class="ag-box"><h2>Clubs and saunas</h2><p>${clubs.length} clubs, saunas and organisers.</p><a class="ag-cta" href="/clubs/">Browse clubs</a></div>
+<div class="ag-box"><h2>This weekend</h2>${links([[`${agenda}/${t.weekendPath}`, t.weekendLink]])}</div>
+<div class="ag-box"><h2>By country</h2>${links(countries.map(c => [countryPath(c), name(c)]))}</div>
+${cities.length ? `<div class="ag-box"><h2>${t.cities}</h2>${links(cities.map(c => [`${agenda}/${slug(c.city)}`, c.city]))}</div>` : ''}
+<div class="ag-box"><h2>First time?</h2>${links([['/blog/your-first-swingers-party-7-things-to-know', 'Your first swingers party: 7 things to know'], ['/', 'Play truth or dare']])}</div></aside></div>
+<p class="ag-wrap ag-foot">18+ only. ${t.check}</p></div>`,
+        jsonld: [crumbs([[AGENDA, 'Adult Party Lifestyle Agenda']])],
+      });
+    } else page('/party-agenda', {
+      relOther: AGENDA, title: t.agendaTitle, description: t.agendaDesc(events.length),
       body: `<h1>${t.agendaH1}</h1><p class="lead">${t.agendaLead}</p>${cta}
 <p><a href="${agenda}/${t.weekendPath}/">${t.weekendLink}</a></p>
 <h2>${t.countries}</h2>${countryChips}
@@ -154,8 +183,8 @@ ${cities.length ? `<h2>${t.cities}</h2>${chips(cities.map(c => [`${agenda}/${slu
       body: `<h1>${esc(t.placeH1(label))}</h1><p class="lead">${esc(t.placeLead(label))}</p>${cta}${extra}
 <h2>${t.upcoming}</h2>${eventList(ev)}
 ${cl.length ? `<h2>${t.clubList}</h2>${clubList(cl)}` : ''}
-<p><a href="${agenda}/">${t.all}</a></p>`,
-      jsonld: [crumbs([[agenda, t.home], ...trail])],
+<p><a href="${main}/">${t.all}</a></p>`,
+      jsonld: [crumbs([[main, t.home], ...trail])],
     });
 
     for (const c of countries) {
@@ -181,7 +210,7 @@ ${cl.length ? `<h2>${t.clubList}</h2>${clubList(cl)}` : ''}
       title: t.weekendTitle(range), description: `${t.weekendH1}: ${we.length}. ${t.weekendLead(range)}`,
       body: `<h1>${t.weekendH1}</h1><p class="lead">${esc(t.weekendLead(range))}</p>${cta}
 ${countries.filter(c => we.some(e => e.country === c)).map(c => `<h2>${esc(name(c))}</h2>${eventList(we.filter(e => e.country === c))}`).join('') || `<p>${t.none}</p>`}
-<p><a href="${agenda}/">${t.all}</a></p>`,
+<p><a href="${main}/">${t.all}</a></p>`,
     });
 
     page('/clubs', {

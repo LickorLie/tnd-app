@@ -39,7 +39,7 @@ const CookieBanner: React.FC = () => {
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 24, opacity: 0 }}
           transition={{ duration: 0.25 }}
-          className="fixed inset-x-0 bottom-0 z-50 px-3 pb-safe"
+          className="fixed inset-x-0 bottom-0 z-[46] px-3 pb-safe"
           role="dialog"
           aria-label="Cookie settings"
         >

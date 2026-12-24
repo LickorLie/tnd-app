@@ -24,16 +24,17 @@ import { usePlace } from './utils/geo';
 import { useNewDeals } from './utils/deals';
 import { track } from './utils/analytics';
 import { questions, loadQuestions } from './data/questions';
+import { AGENDA_PATH, onAgendaPath } from './utils/events';
 
 
 // Los geladen, zodat het spel zelf sneller start; na de start alvast op de achtergrond opgehaald
-const loadSocial = () => import('./screens/Social');
+const loadAgenda = () => import('./screens/Agenda');
 const loadDealsScreen = () => import('./screens/Deals');
 const loadMore = () => import('./screens/More');
-const Social = lazy(loadSocial);
+const Agenda = lazy(loadAgenda);
 const Deals = lazy(loadDealsScreen);
 const More = lazy(loadMore);
-setTimeout(() => { [loadSocial, loadDealsScreen, loadMore].forEach(load => load().catch(() => { /* opnieuw bij openen */ })); }, 4000);
+setTimeout(() => { [loadAgenda, loadDealsScreen, loadMore].forEach(load => load().catch(() => { /* opnieuw bij openen */ })); }, 4000);
 
 const App: React.FC = () => {
   const [ageConfirmed, setAgeConfirmed] = useState<boolean>(() => {
@@ -51,7 +52,13 @@ const App: React.FC = () => {
     } catch { return []; }
   });
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState<number>(restored?.currentPlayerIndex ?? 0);
-  const [activeTab, setActiveTab] = useState<Tab>('play');
+  const [activeTab, setActiveTab] = useState<Tab>(() => (onAgendaPath() ? 'agenda' : 'play'));
+  // De agenda heeft een eigen adres, zodat je hem kunt delen en verversen
+  useEffect(() => {
+    const agenda = activeTab === 'agenda';
+    if (agenda !== onAgendaPath()) history.replaceState(null, '', agenda ? AGENDA_PATH : '/');
+    document.title = agenda ? 'Adult Party Lifestyle Agenda | Lick or Lie' : 'Lick or Lie · Truth or dare for grown-ups';
+  }, [activeTab]);
   const [place, setPlace, placeCtl] = usePlace();
   const [newDeals, markDealsSeen] = useNewDeals();
   const [levelToast, setLevelToast] = useState<GameLevel | null>(null);
@@ -276,7 +283,8 @@ const App: React.FC = () => {
     moveToNextPlayer();
   };
 
-  if (!ageConfirmed) {
+  // De agenda is openbare informatie (ook voor Google); het spel en de rest vragen eerst je leeftijd
+  if (!ageConfirmed && activeTab !== 'agenda') {
     return (
       <AgeGate
         onConfirm={() => {
@@ -358,7 +366,7 @@ const App: React.FC = () => {
       <main className="flex-1 min-h-0">
         {activeTab === 'play' && renderPlay()}
         <Suspense fallback={<p className="py-16 text-center text-muted">Loading…</p>}>
-        {activeTab === 'social' && <Social place={place} onPlace={setPlace} ctl={placeCtl} />}
+        {activeTab === 'agenda' && <Agenda place={place} onPlace={setPlace} ctl={placeCtl} />}
         {activeTab === 'deals' && <Deals place={place} onPlace={setPlace} ctl={placeCtl} />}
         {activeTab === 'more' && <More adFree={adFree} onAdFreeChange={setAdFreeFlag} />}
         </Suspense>

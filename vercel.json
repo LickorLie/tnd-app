@@ -1,6 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    { "source": "/party-agenda", "destination": "/adult-party-lifestyle-agenda/", "permanent": true },
+    { "source": "/party-agenda/", "destination": "/adult-party-lifestyle-agenda/", "permanent": true }
+  ],
   "rewrites": [
+    { "source": "/adult-party-lifestyle-agenda", "destination": "/api/agenda?p=adult-party-lifestyle-agenda" },
+    { "source": "/adult-party-lifestyle-agenda/", "destination": "/api/agenda?p=adult-party-lifestyle-agenda" },
     { "source": "/sitemap-agenda.xml", "destination": "/api/agenda?p=sitemap-agenda.xml" },
     { "source": "/:p((?:nl/)?(?:party-agenda|clubs)(?:/.*)?)", "destination": "/api/agenda?p=:p" }
   ],

@@ -49,7 +49,7 @@ async function main() {
 <h2>How it works</h2><p>Add 2 or more players, pick a theme and start. Each turn is a truth or a dare. After a while the level goes up: Sweet 🍒 → Sexy 🍑 → Spicy 🥵 → Wet &amp; Wild 💦. Names stay on your phone; nothing is stored.</p>
 ${sample.length ? `<h2>A taste of the Sweet level</h2>${sample.map(q => `<div class="card">${esc(q.type === 'dare' ? 'Dare' : 'Truth')}: ${esc(String(q.question).replace(/\[partner\]/g, 'your partner'))}</div>`).join('')}` : ''}
 ${playCta('Start the game')}
-<p class="muted">Looking for a party tonight? See the <a href="/party-agenda/">party agenda</a>.</p>`,
+<p class="muted">Looking for a party tonight? See the <a href="/adult-party-lifestyle-agenda/">party agenda</a>.</p>`,
       jsonld: [{ '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Lick or Lie', url: SITE, applicationCategory: 'GameApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' } }],
     }));
   }
@@ -74,17 +74,17 @@ ${playCta('Start the game')}
   /* ---------- Onbekende adressen ---------- */
   writeFileSync(join(DIST, '404.html'), layout({
     path: '/404', noindex: true, title: 'Page not found | Lick or Lie', description: '',
-    body: `<h1>This page does not exist</h1><p class="lead">Maybe it slipped away for a private dance.</p>${playCta('Play the game')}<p><a href="/party-agenda/">See the party agenda</a></p>`,
+    body: `<h1>This page does not exist</h1><p class="lead">Maybe it slipped away for a private dance.</p>${playCta('Play the game')}<p><a href="/adult-party-lifestyle-agenda/">See the party agenda</a></p>`,
   }));
 
   /* ---------- Startpagina: meta toevoegen aan de app ---------- */
-  const appHtml = readFileSync(join(DIST, 'index.html'), 'utf8').replace('</head>', `
+  const appHtml = readFileSync(join(DIST, 'index.html'), 'utf8').replace('</head>', `<!--seo-->
 <meta name="description" content="Lick or Lie is a free truth or dare game for grown-ups: for couples, friends and swingers. Sweet to Wet &amp; Wild, on one phone, no account. 18+.">
 <link rel="canonical" href="${SITE}/"><meta name="rating" content="adult">
 <meta property="og:type" content="website"><meta property="og:title" content="Lick or Lie · Truth or dare for grown-ups"><meta property="og:description" content="Free truth or dare for couples, friends and swingers. 18+."><meta property="og:url" content="${SITE}/">
-<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Lick or Lie', url: SITE, applicationCategory: 'GameApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' } })}</script>
+<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Lick or Lie', url: SITE, applicationCategory: 'GameApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' } })}</script><!--/seo-->
 </head>`).replace('<div id="root" class="select-none"></div>', `<div id="root" class="select-none"></div>
-<noscript><h1>Lick or Lie · Truth or dare for grown-ups</h1><p>Free truth or dare for <a href="/truth-or-dare-for-couples/">couples</a>, <a href="/truth-or-dare-for-friends/">friends</a> and <a href="/truth-or-dare-for-swingers/">swingers</a>. See the <a href="/party-agenda/">party agenda</a> or the <a href="/nl/party-agenda/" hreflang="nl">Nederlandse agenda</a>.</p></noscript>`);
+<!--start--><noscript><h1>Lick or Lie · Truth or dare for grown-ups</h1><p>Free truth or dare for <a href="/truth-or-dare-for-couples/">couples</a>, <a href="/truth-or-dare-for-friends/">friends</a> and <a href="/truth-or-dare-for-swingers/">swingers</a>. See the <a href="/adult-party-lifestyle-agenda/">party agenda</a> or the <a href="/nl/party-agenda/" hreflang="nl">Nederlandse agenda</a>.</p></noscript><!--/start-->`);
   writeFileSync(join(DIST, 'index.html'), appHtml);
   pages.unshift('/');
 

@@ -1,11 +1,11 @@
 import React from 'react';
-import { Dices, Sparkles, Gift, MoreHorizontal } from 'lucide-react';
+import { Dices, CalendarDays, Gift, MoreHorizontal } from 'lucide-react';
 
-export type Tab = 'play' | 'social' | 'deals' | 'more';
+export type Tab = 'play' | 'agenda' | 'deals' | 'more';
 
 const TABS: { id: Tab; label: string; Icon: React.FC<{ size?: number; strokeWidth?: number }> }[] = [
   { id: 'play', label: 'Play', Icon: Dices },
-  { id: 'social', label: 'Social', Icon: Sparkles },
+  { id: 'agenda', label: 'Agenda', Icon: CalendarDays },
   { id: 'deals', label: 'Deals', Icon: Gift },
   { id: 'more', label: 'More', Icon: MoreHorizontal },
 ];

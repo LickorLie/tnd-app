@@ -32,24 +32,37 @@ a{color:var(--accent-text)}
 .card{background:var(--soft);color:var(--on-soft);border-radius:var(--r-card);padding:14px 16px;margin:10px 0}footer{max-width:720px;margin:0 auto;padding:24px 20px;color:var(--muted);font-size:13px}
 article p{white-space:pre-line}`;
 
-const NAV = [['/party-agenda', 'Party agenda'], ['/clubs', 'Clubs'], ['/blog', 'Blog']];
+const NAV = [['/adult-party-lifestyle-agenda', 'Agenda'], ['/clubs', 'Clubs'], ['/blog', 'Blog']];
 const FOOTER = {
   en: "18+ only. Lick or Lie is a free truth or dare game for adults. Event details come from the organisers' own websites; always check with the organiser before you go.",
   nl: 'Alleen voor 18+. Lick or Lie is een gratis truth or dare-spel voor volwassenen. De gegevens komen van de websites van de organisatoren; controleer ze altijd voor je gaat.',
 };
 
-export function layout({ path, title, description, body, jsonld = [], lang = 'en', alternates, noindex = false, nav = NAV }) {
+const meta = ({ path, title, description, jsonld = [], alternates, noindex = false }) => {
   const url = SITE + (path === '/' ? '/' : path + '/');
-  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)}</title><meta name="description" content="${esc(description)}">
+  return `<title>${esc(title)}</title><meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${url}"><meta name="rating" content="adult">${noindex ? '<meta name="robots" content="noindex,follow">' : ''}
 ${alternates ? `<link rel="alternate" hreflang="en" href="${SITE}${alternates.en}/"><link rel="alternate" hreflang="nl" href="${SITE}${alternates.nl}/"><link rel="alternate" hreflang="x-default" href="${SITE}${alternates.en}/">` : ''}
 <meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${url}"><meta property="og:site_name" content="Lick or Lie">
+${jsonld.map(j => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('')}`;
+};
+
+/* De app zelf (dist/index.html), met eigen titel en alvast de inhoud erin; de app neemt die over na het laden */
+export function appPage(shell, page) {
+  return shell
+    .replace(/<title>[\s\S]*?<\/title>/, '')
+    .replace(/<!--seo-->[\s\S]*?<!--\/seo-->/, () => meta(page))
+    .replace(/<!--start-->[\s\S]*?<!--\/start-->/, '')
+    .replace(/(<div id="root"[^>]*>)<\/div>/, (_, open) => `${open}${page.body}</div>`);
+}
+
+export function layout({ path, title, description, body, jsonld = [], lang = 'en', alternates, noindex = false, nav = NAV }) {
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+${meta({ path, title, description, jsonld, alternates, noindex })}
 <meta name="theme-color" content="#130A10"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta property="og:image" content="${SITE}/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&family=Manrope:wght@400;600&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&family=Manrope:wght@400;600&display=swap"></noscript>
 <style>${CSS}</style>
-${jsonld.map(j => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('')}
 </head><body>
 <header><a class="logo" href="/">Lick <i>or</i> Lie 👅</a><nav>${nav.map(([href, label]) => `<a href="${href}/">${esc(label)}</a>`).join('')}</nav></header>
 <main>${body}</main>
