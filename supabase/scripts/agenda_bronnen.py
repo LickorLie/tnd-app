@@ -131,6 +131,25 @@ P=[ # name, city, country, region, category, url, lat, lng, desc
 ("Swinger Club Secret","Maspalomas","ES","","Club","https://secretswingerlust.com/en/club/swinger-club-secret",27.76,-15.59,"Swinger club in Maspalomas, Gran Canaria."),
 ("Krystal Club","Vicenza","IT","","Club","https://secretswingerlust.com/en/club/krystal-club",45.55,11.55,"Swinger club in Vicenza, Italy."),
 ("Tempeloase","Grossbeeren","DE","Brandenburg","Club","https://secretswingerlust.com/en/club/tempeloase",52.35,13.33,"Swinger club near Berlin."),
+("Flirt Club Rome","Rome","IT","","Party","https://www.flirtclub.it/",41.90,12.50,"Couples-only party organizer in Rome, one of Italy's most reviewed."),
+("Caveau","Rome","IT","","Club","https://www.caveau.club/",41.90,12.50,"Swingers club in Rome."),
+("Libertine Queen","Milano","IT","","Party","https://www.libertinequeen.com/",45.46,9.19,"Party organizer in Milan."),
+("Bolero Palace Club & Spa","Altedo","IT","Emilia-Romagna","Club","https://www.boleropalace.com/",44.65,11.52,"Swingers club and spa near Bologna."),
+("Fermento Club Privé","Lodi Vecchio","IT","Lombardia","Club","https://www.fermentoclubprive.it/",45.31,9.46,"Private swingers club near Lodi."),
+("Coliseum Club","Mexico City","MX","","Club","https://www.coliseum.com.mx/",19.43,-99.13,"Swingers club in Mexico City."),
+("Club Sensuale","Ciudad de México","MX","","Club","https://www.sensuale.mx/",19.43,-99.13,"Swinger and liberal club in Mexico City."),
+("Libido","Ciudad de México","MX","","Club","https://www.libido.mx/",19.43,-99.13,"Swingers club in Mexico City."),
+("Riviera Luxury Swingers Party","Playa del Carmen","MX","","Party","https://www.luxuryswingerparty.com/",20.63,-87.08,"Swinger party organizer in Playa del Carmen."),
+("The Hellfire Club","Sunbury-on-Thames","GB","","Club","https://www.theold-hellfireclub.co.uk/",51.39,-0.42,"Long-running swingers club near London."),
+("Xtasia","West Bromwich","GB","","Club","https://www.xtasia.co.uk/",52.52,-1.99,"Swingers club in the West Midlands."),
+("The Vanilla Alternative","Tempsford","GB","","Club","https://va2.co.uk/",52.15,-0.30,"Swingers club in Bedfordshire."),
+("Liberty Elite","Lutterworth","GB","","Club","https://www.libertyelite.co.uk/",52.46,-1.20,"Swingers club in Leicestershire."),
+("Tabota","Toronto","CA","Ontario","Party","https://www.tabotaevents.com/",43.65,-79.38,"Swinger party organizer in Toronto."),
+("Oasis Aqua Lounge","Toronto","CA","Ontario","Club","https://www.oasisaqualounge.com/",43.65,-79.38,"Swingers club with pool in Toronto."),
+("C4C-Club","Makronissos","GR","","Club","https://c4c-club.gr/",37.90,24.08,"Swingers club in Greece."),
+("XClube","Lisboa","PT","","Club","https://www.xclube.com/",38.72,-9.14,"Swingers club in Lisbon."),
+("Fun4You","Sintra","PT","","Club","https://www.fun4you.pt/",38.80,-9.38,"Swingers club near Sintra."),
+("Lussuria Club","Bangkok","TH","","Club","https://www.lussuria.co.th/",13.76,100.50,"Swingers club in Bangkok."),
 ]
 V={p[0]:p for p in P}
 E_=[ # venue, title, start local (bijgewerkt 7 dec 2026)
@@ -376,7 +395,10 @@ TZ_VENUE={"Caligula NY":"-05","PDX Sanctuary":"-08","Dark Odyssey":"-05","The Eu
  "The Woodshed":"-05","Eros Events":"-05","Nicole's Vegas":"-08","The Diamond Club NYC":"-05","Black Ring Swing":"-05",
  "Sensual Pleasures Lifestyle Club":"-05","Scarlet Ranch":"-07",
  "Trapeze Club (Fort Lauderdale)":"-05","Trapeze Club (Atlanta)":"-05","Krave":"-05","Miami Velvet":"-05","Caliente Club & Resorts":"-05","colette Dallas":"-06",
- "Temptation Cancun Resort":"-05","Desire Riviera Maya":"-05","Le Boudoir":"+00","Pleasure Garden":"-05"}
+ "Temptation Cancun Resort":"-05","Desire Riviera Maya":"-05","Le Boudoir":"+00","Pleasure Garden":"-05",
+ "Coliseum Club":"-06","Club Sensuale":"-06","Libido":"-06","Riviera Luxury Swingers Party":"-05",
+ "The Hellfire Club":"+00","Xtasia":"+00","The Vanilla Alternative":"+00","Liberty Elite":"+00",
+ "Tabota":"-05","Oasis Aqua Lounge":"-05","Lussuria Club":"+07"}
 # Spice level (akkoord eigenaar 29 nov 2026): 1 Flirty (geen playroom) · 2 Playful (playroom optioneel) · 3 Wild (play centraal)
 SPICE_VENUE={"Club Paradise":3,"Fun4Two":3,"Club Eroxx":3,"Bornedries":3,"Big Little Secrets":3,
  "Euphoria":2,"Caviar de la Nuit":2,"Wasteland":2,"Crazyland":2,"Kinky On The Beach":2,"Sauna Javali":2,

@@ -146,7 +146,26 @@ insert into public.places (name, city, country, region, category, url, descripti
 ('Pleasure Garden', 'Philadelphia', 'US', 'Pennsylvania', 'Club', 'https://secretswingerlust.com/en/club/pleasure-garden', 'Swinger club in Philadelphia.', '39.95', '-75.16', 'bron'),
 ('Swinger Club Secret', 'Maspalomas', 'ES', '', 'Club', 'https://secretswingerlust.com/en/club/swinger-club-secret', 'Swinger club in Maspalomas, Gran Canaria.', '27.76', '-15.59', 'bron'),
 ('Krystal Club', 'Vicenza', 'IT', '', 'Club', 'https://secretswingerlust.com/en/club/krystal-club', 'Swinger club in Vicenza, Italy.', '45.55', '11.55', 'bron'),
-('Tempeloase', 'Grossbeeren', 'DE', 'Brandenburg', 'Club', 'https://secretswingerlust.com/en/club/tempeloase', 'Swinger club near Berlin.', '52.35', '13.33', 'bron');
+('Tempeloase', 'Grossbeeren', 'DE', 'Brandenburg', 'Club', 'https://secretswingerlust.com/en/club/tempeloase', 'Swinger club near Berlin.', '52.35', '13.33', 'bron'),
+('Flirt Club Rome', 'Rome', 'IT', '', 'Party', 'https://www.flirtclub.it/', 'Couples-only party organizer in Rome, one of Italy''s most reviewed.', '41.9', '12.5', 'bron'),
+('Caveau', 'Rome', 'IT', '', 'Club', 'https://www.caveau.club/', 'Swingers club in Rome.', '41.9', '12.5', 'bron'),
+('Libertine Queen', 'Milano', 'IT', '', 'Party', 'https://www.libertinequeen.com/', 'Party organizer in Milan.', '45.46', '9.19', 'bron'),
+('Bolero Palace Club & Spa', 'Altedo', 'IT', 'Emilia-Romagna', 'Club', 'https://www.boleropalace.com/', 'Swingers club and spa near Bologna.', '44.65', '11.52', 'bron'),
+('Fermento Club Privé', 'Lodi Vecchio', 'IT', 'Lombardia', 'Club', 'https://www.fermentoclubprive.it/', 'Private swingers club near Lodi.', '45.31', '9.46', 'bron'),
+('Coliseum Club', 'Mexico City', 'MX', '', 'Club', 'https://www.coliseum.com.mx/', 'Swingers club in Mexico City.', '19.43', '-99.13', 'bron'),
+('Club Sensuale', 'Ciudad de México', 'MX', '', 'Club', 'https://www.sensuale.mx/', 'Swinger and liberal club in Mexico City.', '19.43', '-99.13', 'bron'),
+('Libido', 'Ciudad de México', 'MX', '', 'Club', 'https://www.libido.mx/', 'Swingers club in Mexico City.', '19.43', '-99.13', 'bron'),
+('Riviera Luxury Swingers Party', 'Playa del Carmen', 'MX', '', 'Party', 'https://www.luxuryswingerparty.com/', 'Swinger party organizer in Playa del Carmen.', '20.63', '-87.08', 'bron'),
+('The Hellfire Club', 'Sunbury-on-Thames', 'GB', '', 'Club', 'https://www.theold-hellfireclub.co.uk/', 'Long-running swingers club near London.', '51.39', '-0.42', 'bron'),
+('Xtasia', 'West Bromwich', 'GB', '', 'Club', 'https://www.xtasia.co.uk/', 'Swingers club in the West Midlands.', '52.52', '-1.99', 'bron'),
+('The Vanilla Alternative', 'Tempsford', 'GB', '', 'Club', 'https://va2.co.uk/', 'Swingers club in Bedfordshire.', '52.15', '-0.3', 'bron'),
+('Liberty Elite', 'Lutterworth', 'GB', '', 'Club', 'https://www.libertyelite.co.uk/', 'Swingers club in Leicestershire.', '52.46', '-1.2', 'bron'),
+('Tabota', 'Toronto', 'CA', 'Ontario', 'Party', 'https://www.tabotaevents.com/', 'Swinger party organizer in Toronto.', '43.65', '-79.38', 'bron'),
+('Oasis Aqua Lounge', 'Toronto', 'CA', 'Ontario', 'Club', 'https://www.oasisaqualounge.com/', 'Swingers club with pool in Toronto.', '43.65', '-79.38', 'bron'),
+('C4C-Club', 'Makronissos', 'GR', '', 'Club', 'https://c4c-club.gr/', 'Swingers club in Greece.', '37.9', '24.08', 'bron'),
+('XClube', 'Lisboa', 'PT', '', 'Club', 'https://www.xclube.com/', 'Swingers club in Lisbon.', '38.72', '-9.14', 'bron'),
+('Fun4You', 'Sintra', 'PT', '', 'Club', 'https://www.fun4you.pt/', 'Swingers club near Sintra.', '38.8', '-9.38', 'bron'),
+('Lussuria Club', 'Bangkok', 'TH', '', 'Club', 'https://www.lussuria.co.th/', 'Swingers club in Bangkok.', '13.76', '100.5', 'bron');
 
 insert into public.events (title, starts_at, venue, city, country, region, category, url, lat, lng, source, spice_level, description, image_url) values
 ('Erotic Rendezvous', '2026-12-23 00:00:00-05', 'Secrets Hideaway Resort', 'Orlando', 'US', 'Florida', 'Club', 'https://www.secretsfl.com/6264.event', '28.34', '-81.43', 'bron', 3, null, null),
