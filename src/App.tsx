@@ -31,6 +31,7 @@ import { useNewDeals } from './utils/deals';
 import { track } from './utils/analytics';
 import { questions, loadQuestions } from './data/questions';
 import { AGENDA_PATH, onAgendaPath } from './utils/events';
+import { openAdd } from './utils/organiser';
 
 
 // Los geladen, zodat het spel zelf sneller start; na de start alvast op de achtergrond opgehaald
@@ -58,7 +59,7 @@ const App: React.FC = () => {
     } catch { return []; }
   });
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState<number>(restored?.currentPlayerIndex ?? 0);
-  const [activeTab, setActiveTab] = useState<Tab>(() => (onAgendaPath() ? 'agenda' : 'play'));
+  const [activeTab, setActiveTab] = useState<Tab>(() => (onAgendaPath() || openAdd ? 'agenda' : 'play'));
   const [place, setPlace, placeCtl] = usePlace();
   const [newDeals, markDealsSeen] = useNewDeals();
   const [levelToast, setLevelToast] = useState<GameLevel | null>(null);

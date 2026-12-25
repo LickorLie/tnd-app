@@ -162,3 +162,7 @@ input, textarea, select { font-size: 16px; } /* voorkomt inzoomen op iOS */
 .mini-card { display: flex; align-items: center; justify-content: center; width: 46px; height: 64px; margin: 0 -4px; border-radius: 8px; background: #F6EBDD; color: #2B1424; font: 500 24px Fraunces, Georgia, serif; box-shadow: 0 6px 14px -6px rgba(0,0,0,.6); }
 .mini-card.is-dare { background: #D01A45; color: #F6EBDD; }
 @media (max-height: 760px) { .game-tile-art { height: 64px; } .mini-card { width: 34px; height: 48px; font-size: 18px; } .home-title { margin-top: 0; margin-bottom: 16px; } .home-title h1 { font-size: 36px; } .home-break { display: none; } }
+
+/* Datum- en tijdvelden: zelfde hoogte en links uitgelijnd, ook op iPhone */
+.date-field { -webkit-appearance: none; appearance: none; min-width: 0; text-align: left; }
+.date-field::-webkit-date-and-time-value { text-align: left; }

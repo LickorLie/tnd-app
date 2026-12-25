@@ -242,7 +242,7 @@ ${c.url ? `<p><a href="${esc(c.url)}" rel="nofollow noopener" target="_blank">${
         jsonld: [
           crumbs([[`${t.base}/clubs`, t.clubs], [clubPath(c), c.name]]),
           ...ev.filter(() => city).slice(0, 40).map(e => ({
-            '@context': 'https://schema.org', '@type': 'Event', name: e.title, startDate: startDate(e),
+            '@context': 'https://schema.org', '@type': 'Event', name: e.title, startDate: startDate(e), ...(e.ends_on ? { endDate: e.ends_on } : {}),
             eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', eventStatus: 'https://schema.org/EventScheduled',
             location: { '@type': 'Place', name: c.name, address: { '@type': 'PostalAddress', addressLocality: city, addressRegion: c.region || undefined, addressCountry: c.country } },
             organizer: { '@type': 'Organization', name: c.name, url: c.url || undefined }, url, typicalAgeRange: '18-',

@@ -6,10 +6,12 @@ import { dealFor, Deal } from '../utils/deals';
 import { Place, PlaceCtl, matchesPlace, itemDistance, formatTrip, countryName } from '../utils/geo';
 import { eventDay, eventTime, dayToDate, isCurrent } from '../utils/eventTime';
 import { EventRow, eventsNow, loadEvents } from '../utils/events';
+import { openAdd, session } from '../utils/organiser';
+import AddParty from './AddParty';
 import { Btn, Chip, Pill, Segmented } from '../components/ui';
 import PlaceChip from '../components/PlaceChip';
 
-type View = 'agenda' | 'clubs' | 'blog' | 'partners' | 'submit';
+type View = 'agenda' | 'clubs' | 'blog' | 'partners' | 'submit' | 'add';
 
 /* Kleine helper: rijen ophalen uit een tabel; leeg als de tabel (nog) niet bestaat */
 function useRows<T>(table: string, query: (q: any) => any): T[] | null {
@@ -73,10 +75,10 @@ const Party: React.FC<{ e: EventRow; place: Place; saved: boolean; onSave: () =>
   return (
     <div className="ag-party">
       <h2>
-        {e.url ? <a href={e.url} target="_blank" rel="noopener noreferrer" onClick={() => track('event_click', { event: e.title, spice_level: v })}>{e.title}</a> : e.title}
+        {e.url ? <a href={e.url} target="_blank" rel="noopener noreferrer" onClick={() => { track('event_click', { event: e.title, spice_level: v }); supabase.rpc('count_click', { p_event: e.id }).then(() => {}); }}>{e.title}</a> : e.title}
         {e.featured && <Pill className="ml-1">Featured</Pill>}
       </h2>
-      <p>{[eventTime(e), where].filter(Boolean).join(' · ')}</p>
+      <p>{[e.ends_on ? `until ${fmt(e.ends_on, { day: 'numeric', month: 'short' })}` : eventTime(e), where].filter(Boolean).join(' · ')}</p>
       {km !== null && <p className="ag-km">{formatTrip(km)}</p>}
       {VIBES[v] && <p className="ag-vibe">{[1, 2, 3].map(n => <i key={n} className={n <= v ? 'on' : ''} />)} {VIBES[v].label}</p>}
       <button type="button" className="ag-save" aria-pressed={saved} aria-label={`Save ${e.title}`} onClick={onSave}><Heart size={19} strokeWidth={1.7} aria-hidden="true" /></button>
@@ -149,7 +151,7 @@ const Parties: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: Place
       <header className="ag-top"><div className="ag-wrap">
         <h1>Adult Party Lifestyle Agenda</h1>
         <p className="ag-lead">Swingers parties, clubs and kinky nights near you. {rows.length ? `${rows.length} upcoming parties, refreshed` : 'Refreshed'} every Monday.</p>
-        <div className="ag-where"><PlaceChip place={place} onChange={choosePlace} ctl={ctl} onResetExtra={clear} /></div>
+        <div className="ag-where flex items-start flex-wrap gap-x-2"><PlaceChip place={place} onChange={choosePlace} ctl={ctl} onResetExtra={clear} /><button type="button" className="ag-chip ag-add" onClick={() => onView('add')}>{session() ? 'Your parties' : '+ Add a party'}</button></div>
       </div></header>
       <div className="ag-bar" role="group" aria-label="Filters"><div className="ag-wrap">
         {chip('All dates', when === 'all', () => pickWhen('all'))}
@@ -188,6 +190,7 @@ const Parties: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: Place
               </>}
             </div>
           )}
+          {allRows && when !== 'saved' && hits.length <= shown && <p className="pt-5 text-muted">Missing a party, club or cruise? <button type="button" className="min-h-[44px] font-semibold text-ink underline underline-offset-4" onClick={() => onView('add')}>Tell us</button></p>}
           {hits.length > shown && <button type="button" className="ag-more" onClick={more}>Show more parties</button>}
           {outfit && hits.length > 0 && (
             <a href={outfit.link} target="_blank" rel="noopener noreferrer sponsored"
@@ -206,6 +209,7 @@ const Parties: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: Place
               <button key={c.city} type="button" className="ag-chip" onClick={() => { clear(); onPlace({ country: c.country || '', region: '', city: c.city!, lat: c.lat!, lng: c.lng!, radius: 25 }); cols.current?.closest('.ag')?.scrollTo({ top: 0 }); }}>{c.city}</button>
             ))}
           </div></div>}
+          <div className="ag-box"><h2>Do you host parties?</h2><p>Put them in the agenda. It's free.</p><button type="button" className="ag-link" onClick={() => onView('add')}>Add your party</button></div>
           <div className="ag-box"><h2>First time?</h2><p>Your first swingers party: 7 things to know.</p><div className="ag-links"><a className="ag-link" href="/blog/your-first-swingers-party-7-things-to-know/" onClick={inApp('blog', 'first swingers party')}>Read the guide</a><a className="ag-link" href="/blog/" onClick={inApp('blog')}>All stories</a></div></div>
           <Poll />
           <div className="ag-box"><h2>Got a good dare?</h2><p>Send in your own card for the game.</p><button type="button" className="ag-link" onClick={() => onView('submit')}>Write a card</button></div>
@@ -432,15 +436,16 @@ const SubmitCard: React.FC = () => {
 };
 
 /* ---------- Scherm ---------- */
-const TITLES: Record<Exclude<View, 'agenda'>, string> = { clubs: 'Clubs and saunas', blog: 'Stories and tips', partners: 'Partners', submit: 'Your card' };
+const TITLES: Record<Exclude<View, 'agenda' | 'add'>, string> = { clubs: 'Clubs and saunas', blog: 'Stories and tips', partners: 'Partners', submit: 'Your card' };
 
 const Agenda: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceCtl }> = ({ place, onPlace, ctl }) => {
-  const [view, setView] = useState<View>('agenda');
+  const [view, setView] = useState<View>(openAdd ? 'add' : 'agenda');
   const [post, setPost] = useState<string>();
   if (view === 'agenda') return <div className="ag h-full overflow-y-auto"><Parties place={place} onPlace={onPlace} ctl={ctl} onView={(v, p) => { setPost(p); setView(v); track('agenda_view', { view: v }); }} /></div>;
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto w-full max-w-2xl px-5 sm:px-6 pt-4 pb-8">
+        {view === 'add' ? <AddParty onClose={() => setView('agenda')} /> : <>
         <button type="button" onClick={() => setView('agenda')} className="flex items-center gap-1 h-11 -ml-1 pr-2 text-muted font-semibold hover:text-ink"><ChevronLeft size={18} strokeWidth={1.5} />Agenda</button>
         <h1 className="font-serif text-[30px] leading-[1.15] t-display mb-4">{TITLES[view]}</h1>
         {view !== 'submit' && <PlaceChip place={place} onChange={onPlace} ctl={ctl} cta="Show results" />}
@@ -448,6 +453,8 @@ const Agenda: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceC
         {view === 'blog' && <Blog place={place} post={post} />}
         {view === 'partners' && <Partners place={place} />}
         {view === 'submit' && <SubmitCard />}
+        {view === 'clubs' && <p className="mt-6 text-center text-muted">Missing a club? <button type="button" className="min-h-[44px] font-semibold text-ink underline underline-offset-4" onClick={() => setView('add')}>Tell us</button></p>}
+        </>}
       </div>
     </div>
   );

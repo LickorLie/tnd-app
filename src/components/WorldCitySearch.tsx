@@ -32,7 +32,7 @@ async function searchNominatim(q: string): Promise<CityHit[]> {
     .filter((x): x is CityHit => !!x);
 }
 
-const WorldCitySearch: React.FC<{ value: string; onPick: (hit: CityHit) => void; placeholder?: string }> = ({ value, onPick, placeholder = 'Type a city anywhere in the world' }) => {
+const WorldCitySearch: React.FC<{ value: string; onPick: (hit: CityHit) => void; placeholder?: string; label?: string }> = ({ value, onPick, label = 'Search a city', placeholder = 'Type a city anywhere in the world' }) => {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [remote, setRemote] = useState<CityHit[]>([]);
@@ -92,7 +92,7 @@ const WorldCitySearch: React.FC<{ value: string; onPick: (hit: CityHit) => void;
 
   return (
     <div ref={box} className="relative mb-1">
-      <label className="block text-[13px] font-semibold mb-1">Search a city</label>
+      <label className="block text-[14px] font-semibold mb-1">{label}</label>
       <div className={`flex items-center h-12 px-3 gap-2 rounded-field bg-paper border ${open ? 'border-2 border-focus' : 'border-sand-strong hover:border-muted'}`}>
         <Search size={16} strokeWidth={1.75} className="shrink-0 text-muted" />
         <input
@@ -101,10 +101,10 @@ const WorldCitySearch: React.FC<{ value: string; onPick: (hit: CityHit) => void;
           onFocus={() => { setOpen(true); setQ(''); }}
           onKeyDown={e => { if (e.key === 'Escape') { setOpen(false); setQ(''); } }}
           placeholder={placeholder}
-          aria-label="Search a city"
+          aria-label={label}
           role="combobox"
           aria-expanded={open}
-          className="flex-1 min-w-0 bg-transparent outline-none text-[16px] placeholder:text-muted"
+          className="flex-1 min-w-0 bg-transparent !outline-none text-[16px] placeholder:text-muted"
         />
         {loading && <Loader2 size={16} className="shrink-0 text-muted animate-spin" />}
       </div>

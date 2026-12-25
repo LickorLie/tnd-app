@@ -52,3 +52,4 @@
 @media (max-width: 600px) { .ag-day { grid-template-columns: 52px minmax(0, 1fr); gap: 4px 10px; } .ag-party { padding: 10px 8px; } .ag-date b { font-size: 34px; } }
 /* Kant-en-klare pagina, voordat de app het overneemt */
 #root:has(> .ag) { height: 100%; overflow-y: auto; }
+.ag-chip.ag-add { border-radius: var(--ag-r, 12px); }
