@@ -86,6 +86,16 @@ const Party: React.FC<{ e: EventRow; place: Place; saved: boolean; onSave: () =>
   );
 };
 
+/* Wisselen tussen feesten en clubs, boven de filters */
+const Switch: React.FC<{ on: 'agenda' | 'clubs'; onView: (v: View) => void }> = ({ on, onView }) => (
+  <nav className="ag-switch" aria-label="Parties or clubs">
+    {([['agenda', 'Parties', '/adult-party-lifestyle-agenda/'], ['clubs', 'Clubs & saunas', '/clubs/']] as const).map(([v, label, href]) => (
+      <a key={v} href={href} aria-current={on === v ? 'page' : undefined}
+        onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); if (on !== v) onView(v); }}>{label}</a>
+    ))}
+  </nav>
+);
+
 type When = 'all' | 'weekend' | 'date' | 'saved';
 
 const Parties: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceCtl; onView: (v: View, post?: string) => void }> = ({ place, onPlace, ctl, onView }) => {
@@ -152,6 +162,7 @@ const Parties: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: Place
         <h1>Adult Party Lifestyle Agenda</h1>
         <p className="ag-lead">Swingers parties, clubs and kinky nights near you. {rows.length ? `${rows.length} upcoming parties, refreshed` : 'Refreshed'} every Monday.</p>
         <div className="ag-where flex items-start flex-wrap gap-x-2"><PlaceChip place={place} onChange={choosePlace} ctl={ctl} onResetExtra={clear} /><button type="button" className="ag-chip ag-add" onClick={() => onView('add')}>{session() ? 'Your parties' : '+ Add a party'}</button></div>
+        <Switch on="agenda" onView={onView} />
       </div></header>
       <div className="ag-bar" role="group" aria-label="Filters"><div className="ag-wrap">
         {chip('All dates', when === 'all', () => pickWhen('all'))}
@@ -203,7 +214,6 @@ const Parties: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: Place
           )}
         </section>
         <aside className="ag-side" aria-label="More for your night out">
-          <div className="ag-box"><h2>Clubs and saunas</h2><p>See what each club is like and where to find it.</p><a className="ag-cta" href="/clubs/" onClick={inApp('clubs')}>Browse clubs</a></div>
           {rows.length > 0 && <div className="ag-box"><h2>Popular places</h2><div className="ag-links">
             {topCities((place.country ? rows.filter(x => x.r.country === place.country) : rows).map(x => x.r)).map(c => (
               <button key={c.city} type="button" className="ag-chip" onClick={() => { clear(); onPlace({ country: c.country || '', region: '', city: c.city!, lat: c.lat!, lng: c.lng!, radius: 25 }); cols.current?.closest('.ag')?.scrollTo({ top: 0 }); }}>{c.city}</button>
@@ -436,12 +446,26 @@ const SubmitCard: React.FC = () => {
 };
 
 /* ---------- Scherm ---------- */
-const TITLES: Record<Exclude<View, 'agenda' | 'add'>, string> = { clubs: 'Clubs and saunas', blog: 'Stories and tips', partners: 'Partners', submit: 'Your card' };
+const TITLES: Record<Exclude<View, 'agenda' | 'add' | 'clubs'>, string> = { blog: 'Stories and tips', partners: 'Partners', submit: 'Your card' };
 
 const Agenda: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceCtl }> = ({ place, onPlace, ctl }) => {
   const [view, setView] = useState<View>(openAdd ? 'add' : 'agenda');
   const [post, setPost] = useState<string>();
   if (view === 'agenda') return <div className="ag h-full overflow-y-auto"><Parties place={place} onPlace={onPlace} ctl={ctl} onView={(v, p) => { setPost(p); setView(v); track('agenda_view', { view: v }); }} /></div>;
+  if (view === 'clubs') return (
+    <div key="clubs" className="ag h-full overflow-y-auto">
+      <header className="ag-top"><div className="ag-wrap">
+        <h1>Clubs & saunas</h1>
+        <p className="ag-lead">See what each club is like and where to find it.</p>
+        <div className="ag-where"><PlaceChip place={place} onChange={onPlace} ctl={ctl} cta="Show results" /></div>
+        <Switch on="clubs" onView={v => { setView(v); track('agenda_view', { view: v }); }} />
+      </div></header>
+      <div className="ag-wrap pt-4 pb-8">
+        <Clubs place={place} />
+        <p className="mt-6 text-center text-muted">Missing a club? <button type="button" className="min-h-[44px] font-semibold text-ink underline underline-offset-4" onClick={() => setView('add')}>Tell us</button></p>
+      </div>
+    </div>
+  );
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto w-full max-w-2xl px-5 sm:px-6 pt-4 pb-8">
@@ -449,11 +473,9 @@ const Agenda: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceC
         <button type="button" onClick={() => setView('agenda')} className="flex items-center gap-1 h-11 -ml-1 pr-2 text-muted font-semibold hover:text-ink"><ChevronLeft size={18} strokeWidth={1.5} />Agenda</button>
         <h1 className="font-serif text-[30px] leading-[1.15] t-display mb-4">{TITLES[view]}</h1>
         {view !== 'submit' && <PlaceChip place={place} onChange={onPlace} ctl={ctl} cta="Show results" />}
-        {view === 'clubs' && <Clubs place={place} />}
         {view === 'blog' && <Blog place={place} post={post} />}
         {view === 'partners' && <Partners place={place} />}
         {view === 'submit' && <SubmitCard />}
-        {view === 'clubs' && <p className="mt-6 text-center text-muted">Missing a club? <button type="button" className="min-h-[44px] font-semibold text-ink underline underline-offset-4" onClick={() => setView('add')}>Tell us</button></p>}
         </>}
       </div>
     </div>

@@ -6,6 +6,10 @@
 .ag h1 { font-size: clamp(34px, 7vw, 56px); max-width: 12ch; }
 .ag-lead { color: var(--muted); margin: 12px 0 18px; max-width: 54ch; }
 .ag-where { max-width: 560px; min-height: 56px; }
+.ag-switch { display: flex; gap: 4px; max-width: 420px; margin-top: 12px; padding: 4px; border-radius: 14px; background: var(--surface); }
+.ag-switch a { flex: 1; display: grid; place-items: center; min-height: 44px; padding: 0 10px; border-radius: 10px; font-size: 15px; font-weight: 600; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.ag-switch a[aria-current] { background: var(--accent); color: var(--on-accent); }
+.ag-switch a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ag-bar { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
 .ag-bar .ag-wrap { display: flex; gap: 8px; overflow-x: auto; padding-top: 10px; padding-bottom: 10px; scrollbar-width: none; }
 .ag-chip { position: relative; flex: none; display: inline-flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--line-strong); font-size: 15px; font-weight: 600; color: var(--text); text-decoration: none; }
@@ -42,7 +46,6 @@
 .ag-box p { margin: 0 0 12px; color: var(--muted); font-size: 15px; }
 .ag-links { display: flex; flex-wrap: wrap; gap: 8px; }
 .ag-link { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line-strong); border-radius: 12px; font-weight: 600; font-size: 15px; text-align: left; color: var(--text); text-decoration: none; }
-.ag-cta { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; }
 .ag-foot { color: var(--muted); font-size: 13px; margin-top: 24px; }
 @media (hover: hover) {
   .ag-party:hover { background: var(--surface); } .ag-party h2 a:hover { text-decoration: underline; }
