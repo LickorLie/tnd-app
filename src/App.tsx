@@ -8,11 +8,14 @@ import { Btn, Sheet, LEVEL_EMOJI, LEVELS, LEVEL_VAR } from './components/ui';
 import { dur, ease } from './utils/motion';
 import { EditionPicker, PlayerSetup } from './screens/PlayScreens';
 import GameScreen from './screens/GameScreen';
+import { NewPlayer } from './components/PlayersSheet';
 import EndScreen, { Ended } from './screens/EndScreen';
 import BottleScreen from './screens/BottleScreen';
-import { BOTTLE_PATH, BottlePhase, GameMode, Twist, onBottlePath, pickTwist } from './utils/bottle';
+import { BOTTLE_PATH, BottlePhase, GameMode, Tally, Twist, onBottlePath, pickTwist, pickType } from './utils/bottle';
 import { GameLevel, GameTheme, Player, Question } from './types';
-import { selectQuestion, selectCard, selectBottleCard, resetSeenQuestions, getSeenQuestions, setSeenQuestions } from './utils/questionSelector';
+import { isValidInteraction, withInto } from './utils/interactionRules';
+import { Pace, canHeat, freshPace, nextLevel, nextStep } from './utils/pace';
+import { hasPartnerDare, selectQuestion, selectCard, selectBottleCard, resetSeenQuestions, getSeenQuestions, setSeenQuestions } from './utils/questionSelector';
 import { loadGame, saveGame, clearGame } from './utils/gameSession';
 import CookieBanner from './components/CookieBanner';
 import SnowOverlay from './components/SnowOverlay';
@@ -51,7 +54,7 @@ const App: React.FC = () => {
     if (restored) return restored.players;
     try {
       const saved = JSON.parse(localStorage.getItem('players') || '[]');
-      return Array.isArray(saved) ? saved.map((p: Player) => ({ ...p, questionsAnswered: 0, jokersLeft: 1, passesLeft: 2 })) : [];
+      return Array.isArray(saved) ? saved.map((p: Player) => ({ ...withInto(p), questionsAnswered: 0, jokersLeft: 1, passesLeft: 2 })) : [];
     } catch { return []; }
   });
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState<number>(restored?.currentPlayerIndex ?? 0);
@@ -59,7 +62,10 @@ const App: React.FC = () => {
   const [place, setPlace, placeCtl] = usePlace();
   const [newDeals, markDealsSeen] = useNewDeals();
   const [levelToast, setLevelToast] = useState<GameLevel | null>(null);
-  const [pendingLevel, setPendingLevel] = useState<GameLevel | null>(null);
+  const [pending, setPending] = useState<{ level: GameLevel; up: boolean } | null>(null);
+  const [pace, setPace] = useState<Pace>(restored?.pace ?? freshPace());
+  const [heat, setHeat] = useState<boolean>(restored?.heat ?? false); // de groep stemde voor een hoger level
+  const [tally, setTally] = useState<Tally>(restored?.tally ?? { cards: 0, truths: 0 });
   const [bonusActorIndex, setBonusActorIndex] = useState<number>(0);
   const [gameLevel, setGameLevel] = useState<GameLevel>(restored?.gameLevel ?? 'Sweet');
   const [gameTheme, setGameTheme] = useState<GameTheme>(restored?.gameTheme ?? 'friends');
@@ -97,61 +103,41 @@ const App: React.FC = () => {
   // Lopend spel bewaren tegen per ongeluk verversen (zie utils/gameSession.ts)
   useEffect(() => {
     if (!isGameActive) return;
-    saveGame({ players, currentPlayerIndex, gameLevel, gameTheme, gameStartTime, isGameActive, gameType, currentQuestion, showThemeSelection, seen: getSeenQuestions(), mode, phase, spinner, target, other, twist });
-  }, [mode, phase, spinner, target, other, twist, players, currentPlayerIndex, gameLevel, gameTheme, gameStartTime, isGameActive, gameType, currentQuestion, showThemeSelection]);
-  useEffect(() => {
-    // Terwijl een bonus-ronde loopt (of er al eentje op de plank ligt), niet opnieuw checken.
-    // Bij de fles alleen tussen twee beurten, zodat een draai of kaart nooit wordt afgebroken.
-    if (isGameActive && gameStartTime && !pendingLevel && (!bottle || phase === 'spin')) {
-      const checkGameLevel = () => {
-        const timeElapsed = Date.now() - gameStartTime;
-        const answered = (n: number) => bottle
-          ? players.reduce((sum, p) => sum + p.questionsAnswered, 0) >= n * players.length
-          : players.every(p => p.questionsAnswered >= n);
-        let next: GameLevel | null = null;
-        if ((timeElapsed >= 15 * 60 * 1000 || answered(2)) && gameLevel === 'Sweet') next = 'Hot';
-        else if ((timeElapsed >= 30 * 60 * 1000 || answered(4)) && gameLevel === 'Hot') next = 'Sexy';
-        else if ((timeElapsed >= 45 * 60 * 1000 || answered(6)) && gameLevel === 'Sexy') next = 'Spicy';
-        else if ((timeElapsed >= 60 * 60 * 1000 || answered(8)) && gameLevel === 'Spicy') next = 'Wet & Wild';
-        if (next) {
-          // Advertenties alleen voor wie niet voor ad-free betaalde; level-up gaat dan direct door.
-          if (isAdFree()) {
-            setGameLevel(next);
-            setLevelToast(next);
-            track('level_up', { level: next, theme: gameTheme, ad_free: true });
-          } else {
-            setBonusActorIndex(currentPlayerIndex);
-            setPendingLevel(next);
-          }
-        }
-      };
+    saveGame({ players, currentPlayerIndex, gameLevel, gameTheme, gameStartTime, isGameActive, gameType, currentQuestion, showThemeSelection, seen: getSeenQuestions(), mode, phase, spinner, target, other, twist, pace, heat, tally });
+  }, [pace, heat, tally, mode, phase, spinner, target, other, twist, players, currentPlayerIndex, gameLevel, gameTheme, gameStartTime, isGameActive, gameType, currentQuestion, showThemeSelection]);
 
-      // De fles is soms korter dan een seconde stil: dan meteen kijken of het level omhoog mag
-      if (bottle) checkGameLevel();
-      const interval = setInterval(checkGameLevel, 1000);
-      return () => clearInterval(interval);
+  /* ---- Tempo: levels en bonusrondes, altijd tussen twee beurten (regels in utils/pace.ts) ---- */
+  // Geeft het level terug waarmee de volgende kaart gekozen moet worden
+  const advance = (now: Pace, actor: number, force = false): GameLevel => {
+    const step = force ? 'level' : nextStep(now, gameLevel, players.length);
+    const level = step === 'level' ? nextLevel(gameLevel) ?? gameLevel : gameLevel;
+    const t = Date.now();
+    setHeat(false);
+    if (step === 'level') setPace({ ...now, levelCards: now.played, levelAt: t, ...(isAdFree() ? {} : { adCards: now.played, adAt: t }) });
+    else setPace(step === 'bonus' ? { ...now, adCards: now.played, adAt: t } : now);
+    if (!step) return level;
+    if (!isAdFree()) {
+      setBonusActorIndex(actor);
+      setPending({ level, up: step === 'level' });
+    } else if (step === 'level') {
+      setLevelToast(level);
+      track('level_up', { level, theme: gameTheme, ad_free: true });
     }
-  }, [isGameActive, gameStartTime, players, gameLevel, players.length, pendingLevel, currentPlayerIndex, gameTheme, bottle, phase]);
+    setGameLevel(level);
+    return level;
+  };
 
   const handleBonusRoundComplete = (penalty: 'none' | 'pass' | 'drink') => {
-    if (!pendingLevel) return;
-    if (penalty === 'pass') {
-      setPlayers(prev => {
-        const next = [...prev];
-        if (next[bonusActorIndex]) next[bonusActorIndex] = { ...next[bonusActorIndex], passesLeft: Math.max(0, next[bonusActorIndex].passesLeft - 1) };
-        return next;
-      });
-    }
-    track('level_up', { level: pendingLevel, theme: gameTheme, penalty });
-    setGameLevel(pendingLevel);
-    setLevelToast(pendingLevel);
-    setPendingLevel(null);
+    if (!pending) return;
+    if (penalty !== 'none') setPlayers(prev => prev.map((p, i) => (i !== bonusActorIndex ? p : { ...p, shots: (p.shots ?? 0) + 1, passesLeft: penalty === 'pass' ? Math.max(0, p.passesLeft - 1) : p.passesLeft })));
+    if (pending.up) { track('level_up', { level: pending.level, theme: gameTheme, penalty }); setLevelToast(pending.level); }
+    setPending(null);
   };
 
   useEffect(() => {
     // Pauzeert tijdens een level-up bonus-ronde/ad: anders loopt de countdown
     // onzichtbaar door en is de speler alweer bij een nieuwe vraag zodra de ad stopt.
-    if (!isGameActive || !currentQuestion || !timerStarted || gameType !== 'dare' || pendingLevel) return;
+    if (!isGameActive || !currentQuestion || !timerStarted || gameType !== 'dare' || pending) return;
     if (countdown <= 0) return;
     // Op de klok in plaats van tellen: gaat het scherm even uit, dan klopt de tijd nog steeds
     const endsAt = Date.now() + countdown * 1000;
@@ -168,11 +154,11 @@ const App: React.FC = () => {
     }, 250);
     return stop;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isGameActive, currentQuestion, timerStarted, gameType, pendingLevel]);
+  }, [isGameActive, currentQuestion, timerStarted, gameType, pending]);
 
-  // Spelers onthouden op dit apparaat (alleen naam, geslacht, geaardheid)
+  // Spelers onthouden op dit apparaat (alleen naam, geslacht en met wie ze dares willen)
   useEffect(() => {
-    try { localStorage.setItem('players', JSON.stringify(players.map(({ name, gender, orientation }) => ({ name, gender, orientation })))); } catch { /* ignore */ }
+    try { localStorage.setItem('players', JSON.stringify(players.map(({ name, gender, into }) => ({ name, gender, into })))); } catch { /* ignore */ }
   }, [players]);
 
   useEffect(() => {
@@ -183,9 +169,9 @@ const App: React.FC = () => {
 
   // playerIndex meegeven: na setCurrentPlayerIndex is de state nog niet bijgewerkt,
   // waardoor de kaart anders voor de VORIGE speler werd gekozen.
-  const generateQuestion = (playerIndex: number = currentPlayerIndex) => {
+  const generateQuestion = (playerIndex: number = currentPlayerIndex, level: GameLevel = gameLevel) => {
     const currentPlayer = players[playerIndex];
-    const card = selectCard(currentPlayer, players, gameTheme, gameLevel, Math.random() < 0.35 ? 'truth' : 'dare');
+    const card = selectCard(currentPlayer, players, gameTheme, level, Math.random() < 0.35 ? 'truth' : 'dare');
     if (!card) {
       console.error('No questions available (yet) for', gameTheme, gameLevel);
       return;
@@ -199,13 +185,24 @@ const App: React.FC = () => {
   };
 
   /* ---- Spin the Bottle ---- */
+  const matches = (i: number) => players.map((_, k) => k).filter(k => k !== i && isValidInteraction(players[i], players[k]));
+
   const bottleLanded = (to: number) => {
+    const run = (i: number) => players[i].truthRun ?? 0;
+    const options: Twist[] = ['backfire'];
+    if (run(to) < 2 && run(spinner) < 2) options.push('both');
+    if (players.length > 2) options.push('passon');
+    const fit = matches(to);
+    if (fit.length > 1 && fit.every(i => hasPartnerDare(players[to], players[i], gameTheme, gameLevel))) options.push('group');
+    const surprise = pickTwist(options);
     setTarget(to);
-    setTwist(pickTwist(players.length));
+    setTwist(surprise);
+    setGameType(surprise === 'both' ? 'truth' : surprise === 'group' ? 'dare' : pickType(run(surprise === 'backfire' ? spinner : to), tally));
     setPhase('choose');
   };
 
-  const bottleChoose = async (wanted: 'truth' | 'dare') => {
+  // `chosen`: bij Group decides de speler die de groep koos
+  const bottleShow = async (chosen?: number) => {
     if (target === null || starting) return;
     // Net ververst: eerst zeker weten dat de kaarten er zijn
     setStartError(false);
@@ -215,10 +212,14 @@ const App: React.FC = () => {
       setStarting(false);
       if (!ready) { setStartError(true); return; }
     }
+    const wanted = gameType ?? 'dare';
     const performer = twist === 'backfire' ? spinner : target;
-    const partner = twist === 'backfire' ? target : spinner;
-    const card = selectBottleCard(players[performer], players[partner], players, gameTheme, gameLevel, wanted);
+    const partner = chosen ?? (twist === 'backfire' ? target : spinner);
+    const card = selectBottleCard(players[performer], players[partner], players, gameTheme, gameLevel, wanted, chosen !== undefined);
     if (!card) return;
+    const truth = card.type === 'truth';
+    setTally(t => ({ cards: t.cards + 1, truths: t.truths + (truth ? 1 : 0) }));
+    setPlayers(prev => prev.map((p, i) => (i === performer || (twist === 'both' && i === partner) ? { ...p, truthRun: truth ? (p.truthRun ?? 0) + 1 : 0 } : p)));
     setSwitched(card.type !== wanted);
     setCurrentPlayerIndex(performer);
     setOther(partner);
@@ -229,7 +230,7 @@ const App: React.FC = () => {
     setPhase('card');
   };
 
-  const addPlayer = (player: Omit<Player, 'questionsAnswered' | 'jokersLeft' | 'passesLeft'>) => {
+  const addPlayer = (player: NewPlayer) => {
     if (player.name && !players.some(p => p.name === player.name)) {
       // Later binnen: begint gelijk met de rest, zodat de levels gewoon doorlopen
       setPlayers([...players, { 
@@ -241,12 +242,9 @@ const App: React.FC = () => {
     }
   };
 
-  const updatePlayer = (index: number, updatedPlayer: Omit<Player, 'questionsAnswered' | 'jokersLeft' | 'passesLeft'>) => {
+  const updatePlayer = (index: number, updatedPlayer: NewPlayer) => {
     const newPlayers = [...players];
-    newPlayers[index] = { 
-      ...updatedPlayer, 
-      ...(({ questionsAnswered, jokersLeft, passesLeft, dares, truths, shots }) => ({ questionsAnswered, jokersLeft, passesLeft, dares, truths, shots }))(players[index])
-    };
+    newPlayers[index] = { ...players[index], ...updatedPlayer };
     setPlayers(newPlayers);
   };
 
@@ -279,6 +277,9 @@ const App: React.FC = () => {
     setEnded(null);
     setIsGameActive(true);
     setGameStartTime(Date.now());
+    setPace(freshPace());
+    setTally({ cards: 0, truths: 0 });
+    setHeat(false);
     track('game_start', { theme: gameTheme, players: players.length, mode });
     if (bottle) { setSpinner(Math.floor(Math.random() * players.length)); setTarget(null); setTwist('none'); setPhase('spin'); }
     else generateQuestion();
@@ -303,7 +304,10 @@ const App: React.FC = () => {
     setIsGameActive(false);
     setGameStartTime(null);
     setGameLevel('Sweet');
-    setPendingLevel(null);
+    setPending(null);
+    setHeat(false);
+    setPace(freshPace());
+    setTally({ cards: 0, truths: 0 });
     setCurrentPlayerIndex(0);
     setPhase('spin');
     setTarget(null);
@@ -318,7 +322,8 @@ const App: React.FC = () => {
         passesLeft: 2,
         dares: 0,
         truths: 0,
-        shots: 0
+        shots: 0,
+        truthRun: 0
       }))
     );
   };
@@ -343,6 +348,7 @@ const App: React.FC = () => {
       setOther(null);
       setTwist('none');
       setPhase('spin');
+      advance({ ...pace, played: pace.played + 1 }, currentPlayerIndex);
       return;
     }
     // Net ververst en de kaarten zijn er nog niet: eerst laden, dan pas verder
@@ -351,7 +357,7 @@ const App: React.FC = () => {
     
     const nextIndex = (currentPlayerIndex + 1) % players.length;
     setCurrentPlayerIndex(nextIndex);
-    generateQuestion(nextIndex);
+    generateQuestion(nextIndex, advance({ ...pace, played: pace.played + 1 }, currentPlayerIndex, heat));
 
     setTimerStarted(false);
   };
@@ -402,9 +408,9 @@ const App: React.FC = () => {
     );
   }
 
-  if (pendingLevel) {
+  if (pending) {
     const actor = players[bonusActorIndex] ?? players[currentPlayerIndex];
-    return <BonusRoundAd level={pendingLevel} actor={actor} players={players} onComplete={handleBonusRoundComplete} />;
+    return <BonusRoundAd level={pending.level} up={pending.up} actor={actor} players={players} onComplete={handleBonusRoundComplete} />;
   }
 
   const inGame = isGameActive && (bottle || (!!gameType && !!currentQuestion));
@@ -436,8 +442,12 @@ const App: React.FC = () => {
             if (to === spinner && target !== null) setSpinner(target);
             setTarget(to);
             setTwist('none');
+            setGameType(pickType(players[to].truthRun ?? 0, tally));
           }}
-          onChoose={bottleChoose}
+          onShow={bottleShow}
+          type={gameType}
+          groupOptions={target === null ? [] : matches(target)}
+          heat={{ can: canHeat(pace, gameLevel), waiting: false, onUp: () => { track('heat_vote', { level: gameLevel }); advance(pace, spinner, true); } }}
           playerActions={playerActions}
           onStop={stopGame}
         />
@@ -462,6 +472,7 @@ const App: React.FC = () => {
           onStop={stopGame}
           bottlePartner={bottle && other !== null ? players[other] : undefined}
           bothAnswer={bottle && twist === 'both'}
+          heat={bottle ? undefined : { can: canHeat(pace, gameLevel), waiting: heat, onUp: () => { track('heat_vote', { level: gameLevel }); setHeat(true); } }}
           note={bottle && switched ? (gameType === 'truth' ? 'No new dares left for you in this level, so here is a truth.' : 'No new truths left in this level, so here is a dare.') : undefined}
         />
       );
@@ -515,7 +526,7 @@ const App: React.FC = () => {
       {/* Spelregels vlak voor de start */}
       <Sheet open={showRules} onClose={() => setShowRules(false)} title="Before you start 😈">
         <ul className="space-y-2.5 text-[15px] mb-3">
-          <li>{bottle ? 'Spin. Whoever it points at picks truth or dare, then spins next 🍾' : 'Take turns. Every card is a truth or a dare 🃏'}</li>
+          <li>{bottle ? 'Spin. The bottle picks who, the game picks truth or dare. Then they spin 🍾' : 'Take turns. Every card is a truth or a dare 🃏'}</li>
           <li>Don't want to? A joker is free, a pass costs a shot 🥃</li>
           <li>It gets hotter as you play. Agree on a safeword: anyone can stop at any time.</li>
         </ul>
@@ -524,7 +535,8 @@ const App: React.FC = () => {
           <ul className="space-y-2 text-muted">
             <li><b className="text-ink">Per player</b> 1 joker and 2 passes. A shot can also be something else mind-expanding.</li>
             <li><b className="text-ink">Timer</b> Some dares have one. You are done when it is.</li>
-            {bottle && <li><b className="text-ink">Together</b> A partner dare is with the person who spun, when that fits both of you.</li>}
+            {bottle && <li><b className="text-ink">Together</b> A partner dare is with the person who spun, if that fits both of you.</li>}
+            <li><b className="text-ink">Faster?</b> After 5 cards you can vote to turn up the heat 🔥</li>
             {bottle && <li><b className="text-ink">Twists</b> Sometimes the bottle changes the rules. You will see.</li>}
             <li><b className="text-ink">Levels</b> Sweet 🍒 → Hot 🌶️ → Sexy 🍑 → Spicy 🥵 → Wet &amp; Wild 💦</li>
           </ul>

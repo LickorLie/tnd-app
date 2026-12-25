@@ -1,10 +1,16 @@
 import { GameLevel } from '../types';
 
 // Bonus-ronde: een korte, fysieke dare die een speler bij een partner uitvoert
-// terwijl de level-up advertentie op de achtergrond loopt. Geen dare voor 'Sweet':
-// dat is het startlevel, er wordt nooit naar Sweet "op" geleveld.
+// terwijl de level-up advertentie op de achtergrond loopt. Sweet komt alleen voor bij een
+// losse bonusronde tussendoor (zie utils/pace.ts).
 // [partner] wordt vervangen door de gekozen partner, of weggelaten bij een solo-variant.
 export const BONUS_DARES: Partial<Record<GameLevel, string[]>> = {
+  Sweet: [
+    "Hold hands with [partner] and don't laugh, for as long as the ad runs.",
+    "Give [partner] one compliment after another, for as long as the ad runs.",
+    "Slow dance with [partner], no music needed, for as long as the ad runs.",
+    "Look [partner] straight in the eyes without blinking first, for as long as the ad runs.",
+  ],
   // Sweet -> Hot: kleine stap, nauwelijks spannender dan een gewone Sweet-dare.
   Hot: [
     "Whisper a compliment in [partner]'s ear, for as long as the ad runs.",

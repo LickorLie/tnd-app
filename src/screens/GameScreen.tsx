@@ -7,7 +7,8 @@ import { Deal, countCard, dealFor, propDealFor } from '../utils/deals';
 import { GameLevel, Player, Question } from '../types';
 import { getValidInteractionPartners } from '../utils/interactionRules';
 import PlayersSheet, { PlayerActions } from '../components/PlayersSheet';
-import { Btn, LevelBar, Sheet, Wordmark, LEVELS, LEVEL_VAR } from '../components/ui';
+import HeatVote, { Heat } from '../components/HeatVote';
+import { Btn, Sheet, Wordmark, LEVELS, LEVEL_VAR } from '../components/ui';
 import { isXmasActive } from '../utils/xmas';
 
 const XMAS_HAIRLINE = 'repeating-linear-gradient(90deg, #D01A45 0 16px, #1C6B45 16px 32px, #F6EBDD 32px 40px)';
@@ -30,11 +31,12 @@ interface Props {
   note?: string;
   onRefuse: () => void; // passes en joker op, en deze kaart echt niet willen
   playerActions: PlayerActions;
+  heat?: Heat;
 }
 
 const GameScreen: React.FC<Props> = ({
   type, question, players, currentPlayerIndex, level, countdown, timerStarted,
-  onStartTimer, onNext, onJoker, onPass, onStop, bottlePartner, bothAnswer, note, onRefuse, playerActions,
+  onStartTimer, onNext, onJoker, onPass, onStop, bottlePartner, bothAnswer, note, onRefuse, playerActions, heat,
 }) => {
   const current = players[currentPlayerIndex];
   const [sheet, setSheet] = useState<null | 'players' | 'stop' | 'joker' | 'pass' | 'out'>(null);
@@ -94,7 +96,7 @@ const GameScreen: React.FC<Props> = ({
         <Wordmark className="text-[22px]" />
         <Btn variant="ghost" aria-label="Players" onClick={() => setSheet('players')}><Users size={22} strokeWidth={1.5} /></Btn>
       </header>
-      <LevelBar level={level} className="shrink-0 mb-3" />
+      <HeatVote level={level} players={players} heat={heat} className="shrink-0 mb-3" />
 
       {/* Spelkaart: vult de beschikbare ruimte */}
       <AnimatePresence mode="wait">

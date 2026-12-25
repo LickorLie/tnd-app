@@ -2,7 +2,9 @@
 // ververste pagina als een redirect naar Stripe (ad-free checkout) en terug de voortgang
 // niet kost — sessionStorage is per tab/origin en overleeft zo'n externe redirect niet
 // betrouwbaar. Vervalt na 3 uur zonder activiteit.
-import { BottlePhase, GameMode, Twist } from './bottle';
+import { Pace } from './pace';
+import { withInto } from './interactionRules';
+import { BottlePhase, GameMode, Tally, Twist } from './bottle';
 import { GameLevel, GameTheme, Player, Question } from '../types';
 
 const KEY = 'game_session_v1';
@@ -20,6 +22,9 @@ export type GameSnapshot = {
   showThemeSelection: boolean;
   seen: string[];
   mode?: GameMode;
+  pace?: Pace;
+  heat?: boolean;
+  tally?: Tally;
   phase?: BottlePhase;
   spinner?: number;
   target?: number | null;
@@ -32,7 +37,7 @@ export const loadGame = (): GameSnapshot | null => {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null') as GameSnapshot | null;
     if (!s || Date.now() - s.savedAt > MAX_IDLE_MS) { localStorage.removeItem(KEY); return null; }
-    return s;
+    return { ...s, players: s.players.map(withInto) };
   } catch { return null; }
 };
 

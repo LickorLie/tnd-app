@@ -10,8 +10,8 @@ export type Twist = 'none' | 'both' | 'backfire' | 'group' | 'passon';
 
 export const TWIST_TEXT: Record<Exclude<Twist, 'none'>, { title: string; text: (spinner: string, target: string) => string }> = {
   both: { title: 'Double trouble', text: (s, t) => `${s} and ${t} both answer the same question.` },
-  backfire: { title: 'Backfire', text: (s, t) => `The bottle turns on ${s}. ${t} picks truth or dare.` },
-  group: { title: 'Group decides', text: (_s, t) => `Everyone else picks truth or dare for ${t}.` },
+  backfire: { title: 'Backfire', text: (s) => `The bottle turns on ${s}. This card is for the one who spun.` },
+  group: { title: 'Group decides', text: (_s, t) => `Who does the dare with ${t}? Everyone else picks.` },
   passon: { title: 'Pass it on', text: (_s, t) => `${t} points at someone else to take this turn.` },
 };
 
@@ -25,9 +25,15 @@ export const pickTarget = (players: Player[], spinner: number): number => {
   return options[options.length - 1];
 };
 
-// Ongeveer 1 op de 3 keer gebeurt er iets extra's; de groepsregels pas vanaf drie spelers.
-export const pickTwist = (count: number): Twist => {
-  if (Math.random() > 0.35) return 'none';
-  const list: Twist[] = count > 2 ? ['both', 'backfire', 'group', 'passon'] : ['both', 'backfire'];
-  return list[Math.floor(Math.random() * list.length)];
+// Ongeveer 1 op de 3 keer gebeurt er iets extra's, uit de rondes die nu kunnen.
+export const pickTwist = (options: Twist[]): Twist =>
+  options.length === 0 || Math.random() > 0.35 ? 'none' : options[Math.floor(Math.random() * options.length)];
+
+// Het spel kiest: rond 40% truth, 60% dare. Loopt het uit de pas, dan stuurt het zachtjes bij.
+export type Tally = { cards: number; truths: number };
+const TRUTHS = 0.4;
+export const pickType = (truthRun: number, tally: Tally): 'truth' | 'dare' => {
+  if (truthRun >= 2) return 'dare'; // nooit meer dan twee truths achter elkaar
+  const chance = TRUTHS + (TRUTHS * (tally.cards + 1) - tally.truths) * 0.08;
+  return Math.random() < Math.min(0.65, Math.max(0.15, chance)) ? 'truth' : 'dare';
 };

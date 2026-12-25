@@ -10,7 +10,8 @@ import { pickBonusDare, SOLO_BONUS_DARE } from '../data/bonusDares';
 import { startAdFreeCheckout } from '../utils/checkout';
 
 interface BonusRoundAdProps {
-  level: GameLevel; // het level waar de speler naartoe levelt
+  level: GameLevel; // bij een level-up: het nieuwe level
+  up: boolean; // false = losse bonusronde tussendoor
   actor: Player;
   players: Player[];
   onComplete: (penalty: 'none' | 'pass' | 'drink') => void;
@@ -18,14 +19,16 @@ interface BonusRoundAdProps {
 
 const DEFAULT_AD_SECONDS = 10;
 
-const BonusRoundAd: React.FC<BonusRoundAdProps> = ({ level, actor, players, onComplete }) => {
+const BonusRoundAd: React.FC<BonusRoundAdProps> = ({ level, up, actor, players, onComplete }) => {
   const [adSeconds, setAdSeconds] = useState(DEFAULT_AD_SECONDS);
   const [timeLeft, setTimeLeft] = useState(DEFAULT_AD_SECONDS);
   const [adData, setAdData] = useState<any>(null);
   const [penalty, setPenalty] = useState<'none' | 'pass' | 'drink' | null>(null);
   // De aftelklok hieronder start één keer; via deze ref ziet hij ook een keuze die later is gemaakt
   const penaltyRef = useRef<'none' | 'pass' | 'drink'>('none');
-  const choose = (p: 'pass' | 'drink') => { penaltyRef.current = p; setPenalty(p); setChoosing(false); };
+  const choose = (p: 'pass' | 'drink') => { penaltyRef.current = p; setPenalty(p); setChoosing(false); setStarted(true); };
+  // De tijd loopt pas als de spelers er klaar voor zijn
+  const [started, setStarted] = useState(false);
   const [choosing, setChoosing] = useState(false);
 
   const partner = useMemo(() => {
@@ -43,7 +46,7 @@ const BonusRoundAd: React.FC<BonusRoundAdProps> = ({ level, actor, players, onCo
   const [adReady, setAdReady] = useState(false);
 
   useEffect(() => {
-    track('bonus_round_shown', { level, has_partner: !!partner });
+    track('bonus_round_shown', { level, level_up: up, has_partner: !!partner });
     const fetchAdData = async () => {
       // Meerdere fullscreen-sponsors mogelijk: willekeurig er één kiezen (zwaarder
       // betalende/langere ads duwen via `sort`), i.p.v. .single() dat crasht zodra
@@ -63,12 +66,14 @@ const BonusRoundAd: React.FC<BonusRoundAdProps> = ({ level, actor, players, onCo
       }
       setAdReady(true);
     };
-    fetchAdData();
+    fetchAdData().catch(() => setAdReady(true));
+    const slow = setTimeout(() => setAdReady(true), 5000); // traag internet mag het spel niet blokkeren
+    return () => clearTimeout(slow);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    if (!adReady) return;
+    if (!adReady || !started) return;
     let left = adSeconds;
     let done: ReturnType<typeof setTimeout>;
     setTimeLeft(left);
@@ -82,7 +87,7 @@ const BonusRoundAd: React.FC<BonusRoundAdProps> = ({ level, actor, players, onCo
     }, 1000);
     return () => { clearInterval(timer); clearTimeout(done); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [adReady, adSeconds]);
+  }, [adReady, started]);
 
   const handleAdClick = () => {
     if (!adData) return;
@@ -92,18 +97,18 @@ const BonusRoundAd: React.FC<BonusRoundAdProps> = ({ level, actor, players, onCo
   return (
     <motion.div initial={{ opacity: 1 }} className="fixed inset-0 z-50 flex flex-col bg-cream">
       <div className="h-[3px] bg-sand">
-        <motion.div className="h-full bg-rouge-display" initial={{ width: '100%' }} animate={{ width: adReady ? '0%' : '100%' }} transition={{ duration: adSeconds, ease: 'linear' }} />
+        <motion.div className="h-full bg-rouge-display" initial={{ width: '100%' }} animate={{ width: adReady && started ? '0%' : '100%' }} transition={{ duration: adSeconds, ease: 'linear' }} />
       </div>
       <div className="flex items-center justify-between px-5 h-14">
         <Wordmark className="text-[22px]" />
-        <span className="text-[13px] font-semibold text-muted tnum">{timeLeft}s</span>
+        <span className="text-[13px] font-semibold text-muted tnum">{started ? timeLeft : adSeconds}s</span>
       </div>
 
       <div className="flex-1 flex flex-col items-center justify-center gap-5 p-5 overflow-y-auto">
         {/* Bonus-ronde kaart: dare die loopt zolang de ad duurt */}
         <div className="w-full max-w-md rounded-card bg-blush p-5 text-center">
           <span className="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-paper text-ink mb-2">
-            Bonus round {LEVEL_EMOJI[level]} Level up: {level}
+            {up ? `Level up: ${level} ${LEVEL_EMOJI[level]}` : `Bonus round ${LEVEL_EMOJI[level]}`}
           </span>
           {penalty ? (
             <p className="font-serif text-[20px] leading-snug text-on-soft">
@@ -114,8 +119,12 @@ const BonusRoundAd: React.FC<BonusRoundAdProps> = ({ level, actor, players, onCo
               <b>{actor.name}</b>: {dareText}
             </p>
           )}
+          {!started && !choosing && (
+            <Btn variant="primary" full className="mt-4" disabled={!adReady} onClick={() => { setStarted(true); track('bonus_round_start', { level }); }}>{adReady ? `Ready? Start ${adSeconds} seconds` : 'One moment…'}</Btn>
+          )}
+          {started && !penalty && <p className="mt-3 font-serif t-display text-[34px] leading-none tnum text-on-soft" role="timer">{timeLeft}</p>}
           {!penalty && !choosing && (
-            <button onClick={() => setChoosing(true)} className="mt-3 text-[13px] underline text-muted">
+            <button onClick={() => setChoosing(true)} className="mt-2 min-h-[44px] px-3 text-[13px] underline text-muted">
               Rather not?
             </button>
           )}

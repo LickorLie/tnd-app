@@ -108,11 +108,22 @@ export const selectCard = (
   return null;
 };
 
+const partnerDares = (player: Player, partner: Player, theme: GameTheme, level: GameLevel) =>
+  getPoolWithFallback(theme, level, 'dare').filter(q =>
+    q.requiresPartner && matchesGender(player, q.forPlayer) && getValidInteractionPartners(player, [partner], q.forPartner).length > 0);
+export const hasPartnerDare = (player: Player, partner: Player, theme: GameTheme, level: GameLevel) =>
+  partnerDares(player, partner, theme, level).some(q => !seen.has(q.text));
+
 // Spin the Bottle: het liefst met degene die draaide. Kan of is dat op, dan met een andere speler die wel past.
+// `together`: de groep koos deze twee, dus dan ook echt een dare voor twee.
 export const selectBottleCard = (
-  performer: Player, partner: Player, all: Player[], theme: GameTheme, level: GameLevel, wanted: QuestionType
+  performer: Player, partner: Player, all: Player[], theme: GameTheme, level: GameLevel, wanted: QuestionType, together = false
 ) => {
+  if (together && hasPartnerDare(performer, partner, theme, level)) {
+    const question = pickRandom(partnerDares(performer, partner, theme, level));
+    if (question) return { type: 'dare' as QuestionType, question };
+  }
   const pair = [performer, partner];
-  const together = getValidInteractionPartners(performer, pair).length > 0 && hasFresh(performer, pair, theme, level, wanted);
-  return selectCard(performer, together ? pair : all, theme, level, wanted);
+  const fits = getValidInteractionPartners(performer, pair).length > 0 && hasFresh(performer, pair, theme, level, wanted);
+  return selectCard(performer, fits ? pair : all, theme, level, wanted);
 };

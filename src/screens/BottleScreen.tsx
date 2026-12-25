@@ -5,7 +5,8 @@ import { GameLevel, Player } from '../types';
 import { BottlePhase, Twist, TWIST_TEXT, pickTarget } from '../utils/bottle';
 import Bottle from '../components/Bottle';
 import PlayersSheet, { PlayerActions } from '../components/PlayersSheet';
-import { Btn, LevelBar, Sheet, Wordmark } from '../components/ui';
+import HeatVote, { Heat } from '../components/HeatVote';
+import { Btn, Sheet, Wordmark } from '../components/ui';
 import { dur, ease } from '../utils/motion';
 
 interface Props {
@@ -20,12 +21,15 @@ interface Props {
   onSpin: () => void;
   onLanded: (target: number) => void;
   onPassOn: (target: number) => void;
-  onChoose: (type: 'truth' | 'dare') => void;
+  onShow: (partner?: number) => void;
+  type: 'truth' | 'dare' | null; // door het spel gekozen
+  groupOptions: number[]; // wie bij deze speler past
+  heat: Heat;
   onStop: () => void;
   playerActions: PlayerActions;
 }
 
-const BottleScreen: React.FC<Props> = ({ players, spinner, target, phase, twist, level, loadError, loading, onSpin, onLanded, onPassOn, onChoose, onStop, playerActions }) => {
+const BottleScreen: React.FC<Props> = ({ players, spinner, target, phase, twist, level, loadError, loading, onSpin, onLanded, onPassOn, onShow, type, groupOptions, heat, onStop, playerActions }) => {
   const reduce = useReducedMotion();
   const [sheet, setSheet] = useState<null | 'players' | 'stop'>(null);
   const step = 360 / players.length;
@@ -37,6 +41,15 @@ const BottleScreen: React.FC<Props> = ({ players, spinner, target, phase, twist,
   useEffect(() => { if (phase !== 'spinning') rotate.set((target ?? spinner) * step);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [players.length]);
+
+  // Gewone beurt: naam en truth of dare even laten landen, dan komt de kaart vanzelf
+  const show = useRef(onShow);
+  show.current = onShow;
+  useEffect(() => {
+    if (phase !== 'choose' || twist !== 'none' || sheet || loadError) return;
+    const t = setTimeout(() => show.current(), 1700);
+    return () => clearTimeout(t);
+  }, [phase, twist, target, sheet, loadError]);
 
   const spin = () => {
     if (phase !== 'spin') return;
@@ -78,7 +91,7 @@ const BottleScreen: React.FC<Props> = ({ players, spinner, target, phase, twist,
         <Wordmark className="text-[22px]" />
         <Btn variant="ghost" aria-label="Players" disabled={phase === 'spinning'} onClick={() => setSheet('players')}><Users size={22} strokeWidth={1.5} /></Btn>
       </header>
-      <LevelBar level={level} className="shrink-0" />
+      <HeatVote level={level} players={players} heat={phase === 'spin' ? heat : undefined} className="shrink-0" />
 
       <div className="bottle-layout flex-1 min-h-0 flex flex-col">
       <div className="bottle-area flex-1 min-h-0 min-w-0 flex items-center justify-center my-3">
@@ -113,22 +126,23 @@ const BottleScreen: React.FC<Props> = ({ players, spinner, target, phase, twist,
         )}
         {phase === 'choose' && t && (
           <motion.div initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: dur.card, ease: ease.silk }}>
-            <h1 className="font-serif t-display text-[30px] leading-tight text-center break-words mb-1">{info ? info.title : `It's ${t.name}`}</h1>
-            <p className="text-muted text-[15px] text-center mb-4">{info ? info.text(s.name, t.name) : `Truth or dare, ${t.name}?`}</p>
+            {info ? (
+              <>
+                <h1 className="font-serif t-display text-[30px] leading-tight text-center break-words mb-1">{info.title}</h1>
+                <p className="text-muted text-[15px] text-center mb-4">{info.text(s.name, t.name)}</p>
+              </>
+            ) : (
+              <h1 className="font-serif t-display text-[34px] leading-tight text-center break-words mb-4">{t.name}… <span className="text-rouge-display">{type === 'truth' ? 'Truth 🤭' : 'Dare 😈'}</span></h1>
+            )}
             {loadError && <p role="alert" className="text-[13px] text-rouge-text text-center mb-2">Couldn't load the cards. Check your connection and try again.</p>}
-            {twist === 'passon' ? (
+            {twist === 'passon' || twist === 'group' ? (
               <div className="flex flex-wrap justify-center gap-2 max-h-[34dvh] overflow-y-auto p-1">
-                {players.map((p, i) => i !== target && (
-                  <Btn key={p.name} className="min-w-0 max-w-full !h-11 !px-3" onClick={() => onPassOn(i)}><span className="truncate">{p.name}</span></Btn>
+                {(twist === 'group' ? groupOptions : players.map((_, i) => i).filter(i => i !== target)).map(i => (
+                  <Btn key={players[i].name} disabled={loading} className="min-w-0 max-w-full !h-11 !px-3" onClick={() => (twist === 'group' ? onShow(i) : onPassOn(i))}><span className="truncate">{players[i].name}</span></Btn>
                 ))}
               </div>
-            ) : twist === 'both' ? (
-              <Btn variant="primary" full disabled={loading} onClick={() => onChoose('truth')}>{loading ? 'Shuffling the cards…' : 'Show the question'}</Btn>
             ) : (
-              <div className="flex gap-2">
-                <Btn className="flex-1" disabled={loading} onClick={() => onChoose('truth')}>Truth 🤭</Btn>
-                <Btn variant="primary" className="flex-1" disabled={loading} onClick={() => onChoose('dare')}>{loading ? 'Shuffling…' : 'Dare 😈'}</Btn>
-              </div>
+              <Btn variant="primary" full disabled={loading} onClick={() => onShow()}>{loading ? 'Shuffling the cards…' : loadError ? 'Try again' : 'Show the card'}</Btn>
             )}
           </motion.div>
         )}

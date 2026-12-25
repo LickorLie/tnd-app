@@ -1,12 +1,13 @@
-import { Player, GenderTarget } from '../types';
+import { Into, Player, GenderTarget } from '../types';
 
-// Regels:
-// - Man + vrouw (straight of bi, in elke combinatie): mag altijd.
-// - Zelfde geslacht: mag alleen als BEIDE spelers bi zijn.
-export const isValidInteraction = (player1: Player, player2: Player): boolean => {
-  if (player1.gender !== player2.gender) return true;
-  return player1.orientation === 'bisexual' && player2.orientation === 'bisexual';
-};
+// Een dare voor twee mag alleen als BEIDE spelers voor elkaar openstaan.
+const accepts = (p: Player, other: Player): boolean => p.into === 'both' || (p.into === 'women') === (other.gender === 'female');
+export const isValidInteraction = (a: Player, b: Player): boolean => accepts(a, b) && accepts(b, a);
+
+// Spelers die nog met de oude keuze (straight/bi) op dit apparaat staan
+export const withInto = <T extends { gender: Player['gender']; into?: Into; orientation?: string }>(p: T): T & { into: Into } => ({
+  ...p, into: p.into ?? (p.orientation === 'bisexual' ? 'both' : p.gender === 'male' ? 'women' : 'men'),
+});
 
 export const matchesGender = (player: Player, target?: GenderTarget): boolean =>
   !target || target === 'any' || player.gender === target;

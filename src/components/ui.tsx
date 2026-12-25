@@ -127,8 +127,8 @@ export const LevelBar: React.FC<{ level: GameLevel; className?: string }> = ({ l
   const reduce = useReducedMotion();
   const glows = document.documentElement.dataset.theme !== 'silk';
   return (
-    <div className={`flex items-center gap-2 ${className}`}>
-      <div className="flex gap-1 w-28">
+    <div className={`flex items-center gap-2 min-w-0 ${className}`}>
+      <div className="flex gap-1 w-28 min-w-[56px] shrink">
         {LEVELS.map((_, i) => (
           <span key={i} className="relative flex-1 h-1 rounded-full bg-lvl-track overflow-hidden">
             {i <= idx && (
@@ -153,7 +153,7 @@ export const LevelBar: React.FC<{ level: GameLevel; className?: string }> = ({ l
           </span>
         ))}
       </div>
-      <span className="text-[13px] font-semibold text-ink">
+      <span className="text-[13px] font-semibold text-ink whitespace-nowrap">
         {level} {LEVEL_EMOJI[level]}
       </span>
     </div>

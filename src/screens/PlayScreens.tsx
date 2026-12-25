@@ -3,7 +3,7 @@ import { ChevronLeft, Share2 } from 'lucide-react';
 import { GameTheme, Player } from '../types';
 import { Btn, Wordmark } from '../components/ui';
 import Bottle from '../components/Bottle';
-import { PlayerActions, PlayerAdd, PlayerRow } from '../components/PlayersSheet';
+import { PlayerActions, PlayerEditor } from '../components/PlayersSheet';
 import { isXmasActive } from '../utils/xmas';
 import { GameMode } from '../utils/bottle';
 
@@ -74,18 +74,14 @@ export const PlayerSetup: React.FC<{
       <Wordmark className="text-[22px]" />
       <span className="w-11" />
     </header>
-    <h1 className="font-serif text-[30px] leading-[1.15] t-display shrink-0 mb-3">Who's playing? 🤭</h1>
-    <div className="shrink-0"><PlayerAdd players={players} onAdd={actions.onAdd} /></div>
-
+    <h1 className="setup-title font-serif text-[30px] leading-[1.15] t-display shrink-0 mb-3">Who's playing? 🤭</h1>
     {/* Alleen de lijst scrollt */}
-    <ul className="flex-1 min-h-0 overflow-y-auto mt-4 border-t border-sand">
-      {players.map((p, i) => <PlayerRow key={p.name} player={p} index={i} actions={actions} />)}
-      {players.length === 0 && <li className="py-8 text-center text-muted text-[15px]">Type a name, then tap Woman or Man.</li>}
-      {players.length > 0 && <li className="pt-3 text-[13px] text-muted">Tap Straight to change it to Bi. We only use this to match partner dares, and we're working on more options.</li>}
+    <PlayerEditor players={players} actions={actions} listClass="flex-1 min-h-[72px] overflow-y-auto">
+      {players.length === 0 && <li className="py-6 text-center text-muted text-[15px]">Partner dares only happen when it fits both players.</li>}
       {players.length > 1 && (
         <li className="py-3"><button onClick={onRemoveAll} className="text-[13px] text-muted underline underline-offset-4 hover:text-ink">Remove all players</button></li>
       )}
-    </ul>
+    </PlayerEditor>
 
     <div className="shrink-0 py-3">
       <Btn variant="primary" full disabled={players.length < 2} onClick={onStart}>

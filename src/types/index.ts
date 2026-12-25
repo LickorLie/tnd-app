@@ -1,18 +1,19 @@
 export type GameLevel = 'Sweet' | 'Hot' | 'Sexy' | 'Spicy' | 'Wet & Wild';
 export type GameTheme = '🍍' | 'lovers' | 'friends';
 export type Gender = 'male' | 'female';
-export type Orientation = 'straight' | 'bisexual';
+export type Into = 'women' | 'men' | 'both'; // met wie iemand dares wil doen
 
 export interface Player {
   name: string;
   gender: Gender;
-  orientation: Orientation;
+  into: Into;
   questionsAnswered: number;
   jokersLeft: number;
   passesLeft: number;
   dares?: number; // gedaan, voor het eindscherm
   truths?: number;
   shots?: number;
+  truthRun?: number; // truths achter elkaar (Spin the Bottle)
 }
 
 export interface Question {
