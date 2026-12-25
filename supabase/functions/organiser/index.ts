@@ -2,6 +2,7 @@
 // Body: { action, ... }. Secret RESEND_API_KEY is nodig om mails te versturen; zonder sleutel werkt de rest gewoon.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { Fail, addDays, check, compare, occurrences, readFeed, readPage, toLocal, toUtc } from './feed.js';
+import { toSpot, tries, zoneOf } from './geo.js';
 
 // deno-lint-ignore no-explicit-any
 type Any = any;
@@ -26,19 +27,29 @@ const link = async (v: Any) => { const s = str(v, 500); if (!s) return null; try
 const spot = (b: Any) => ({ venue: str(b.venue, 120), city: str(b.city, 80), country: /^[A-Z]{2}$/.test(b.country) ? b.country : null, region: str(b.region, 80), lat: num(b.lat, 90), lng: num(b.lng, 180), tz: zone(b.tz) });
 const contact = (b: Any) => ({ contact_name: str(b.contact_name, 100), contact_email: mailOf(b.contact_email), contact_phone: str(b.contact_phone, 40) });
 const spice = (v: Any) => ([1, 2, 3].includes(v) ? v : null);
+const isPlace = (k: string) => k === 'club' || k === 'spa';
+function when(b: Any, tz: string) {
+  const d = dayOk(b.date), today = toLocal(Date.now(), tz).slice(0, 10);
+  if (!d || d < today || d > addDays(today, 730)) throw new Bad('date');
+  return `${d}T${/^([01]\d|2[0-3]):[0-5]\d$/.test(b.time) ? b.time : '00:00'}`;
+}
 async function details(b: Any) {
-  const tz = zone(b.tz), kind = oneOf(b.kind, ['party', 'club', 'cruise'], 'party');
-  let local_start: string | null = null, ends_on: string | null = null;
-  if (kind !== 'club' && b.date) {
-    const d = dayOk(b.date), today = toLocal(Date.now(), tz).slice(0, 10);
-    if (!d || d < today || d > addDays(today, 730)) throw new Bad('date');
-    local_start = `${d}T${/^([01]\d|2[0-3]):[0-5]\d$/.test(b.time) ? b.time : '00:00'}`;
+  const tz = zone(b.tz), kind = oneOf(b.kind, ['party', 'club', 'spa', 'cruise', 'other'], 'party');
+  let local_start: string | null = null, ends_on: string | null = null, repeats = 'once', dates: Any[] | null = null;
+  if (!isPlace(kind) && b.date) {
+    local_start = when(b, tz);
+    const d = local_start.slice(0, 10);
+    if (kind !== 'cruise' && /^(dates|[1-9]\d?[wmy])$/.test(b.repeats)) repeats = b.repeats;
+    if (repeats === 'dates') {
+      dates = (Array.isArray(b.dates) ? b.dates : []).slice(0, 60).map((x: Any) => { const at = spot(x); if (!at.city || !at.country) throw new Bad('city'); return { ...at, local: when({ date: x.date ?? x.local?.slice(0, 10), time: x.time ?? x.local?.slice(11, 16) }, at.tz) }; });
+      if (!dates!.length) { repeats = 'once'; dates = null; }
+    }
     ends_on = dayOk(b.ends_on);
     if (ends_on && (ends_on < d || ends_on > addDays(d, 60))) throw new Bad('ends');
   }
-  return { kind, title: str(b.title, 200), url: await link(b.url), local_start, ends_on, repeats: kind === 'party' ? oneOf(b.repeats, ['once', 'weekly', 'monthly'], 'once') : 'once', description: str(b.description, 600), spice_level: spice(b.spice_level), ...spot(b) };
+  return { kind, title: str(b.title, 200), url: await link(b.url), local_start, ends_on, repeats, dates, kind_other: kind === 'other' ? str(b.kind_other, 40) : null, description: str(b.description, 600), spice_level: spice(b.spice_level), ...spot(b) };
 }
-const complete = (d: Any) => { if (!d.title) throw new Bad('title'); if (!d.city || !d.country) throw new Bad('city'); if (d.kind !== 'club' && !d.local_start) throw new Bad('date'); if (d.kind === 'cruise' && !d.ends_on) throw new Bad('ends'); };
+const complete = (d: Any) => { if (!d.title) throw new Bad('title'); if (!d.city || !d.country) throw new Bad('city'); if (d.kind === 'other' && !d.kind_other) throw new Bad('other'); if ((d.kind === 'party' || d.kind === 'cruise') && !d.local_start) throw new Bad('date'); if (d.kind === 'cruise' && !d.ends_on) throw new Bad('ends'); };
 
 /* ---------- Mail ---------- */
 const esc = (s: Any) => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -48,11 +59,14 @@ async function mail(to: string | null, subject: string, lines: string[], button?
   const html = `<div style="font-family:Georgia,serif;max-width:480px;margin:auto;padding:24px;color:#2a0f1f"><p style="font-size:24px;margin:0 0 20px">Lick <i style="color:#c1121f">or</i> Lie</p>${lines.map(l => `<p style="font:16px/1.5 Arial,sans-serif">${esc(l)}</p>`).join('')}${button ? `<p style="margin:24px 0"><a href="${esc(button[1])}" style="background:#c1121f;color:#fff;padding:14px 22px;border-radius:12px;text-decoration:none;font:bold 16px Arial,sans-serif">${esc(button[0])}</a></p>` : ''}<p style="font:13px Arial,sans-serif;color:#776">Adult Party Lifestyle Agenda · lickorlie.com · 18+</p></div>`;
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: 'Lick or Lie <agenda@lickorlie.com>', to: [to], subject: subject.replace(/\s+/g, ' ').slice(0, 150), html, text: [...lines, button?.[1]].filter(Boolean).join('\n\n') }),
+    body: JSON.stringify({ from: 'Lick or Lie <agenda@lickorlie.com>', to: [to], ...(env('REPLY_TO') ? { reply_to: env('REPLY_TO') } : {}), subject: subject.replace(/\s+/g, ' ').slice(0, 150), html, text: [...lines, button?.[1]].filter(Boolean).join('\n\n') }),
   }).catch(() => null);
   if (!r?.ok) console.error('resend', r?.status, (await r?.text().catch(() => ''))?.slice(0, 200));
   return !!r?.ok;
 }
+
+/* Seintje aan de beheerder; alleen als het secret ADMIN_EMAIL is ingevuld */
+const notify = (what: string) => mail(env('ADMIN_EMAIL') || null, 'Nieuw aangeleverd voor de agenda', [what, 'Bekijk het in het beheerpaneel onder Aangeleverd.']);
 
 /* ---------- Wie ---------- */
 async function limit(who: string, action: string, max: number) {
@@ -83,23 +97,24 @@ async function admin(req: Request) {
 }
 
 /* ---------- Plaatsen ---------- */
-const CATEGORY: Record<string, string> = { party: 'Party', cruise: 'Cruise', club: 'Club' };
+const CATEGORY: Record<string, string> = { party: 'Party', cruise: 'Cruise', club: 'Club', spa: 'Spa & wellness' };
 async function publish(s: Any) {
   const at = { venue: s.venue, city: s.city, country: s.country, region: s.region, lat: s.lat, lng: s.lng };
-  if (s.kind === 'club') {
+  const category = s.kind === 'other' ? s.kind_other : CATEGORY[s.kind];
+  if (!s.local_start) {
     const { venue: _v, ...where } = at;
-    must(await db.from('places').insert({ name: s.title, ...where, category: 'Club', url: s.url, description: s.description, source: 'inzending' }));
+    must(await db.from('places').insert({ name: s.title, ...where, category, url: s.url, description: s.description, source: 'inzending' }));
     return 1;
   }
-  const row = { title: s.title, url: s.url, description: s.description, spice_level: s.spice_level, ends_on: s.ends_on, category: CATEGORY[s.kind], ...at };
+  const row = { title: s.title, url: s.url, description: s.description, spice_level: s.spice_level, ends_on: s.ends_on, ...at };
   if (s.change_of) { must(await db.from('events').update({ ...row, starts_at: toUtc(s.local_start, s.tz) }).eq('id', s.change_of).select('id').single()); return 1; }
-  const made = must(await db.from('events').insert(occurrences(s.local_start, s.repeats).map((l: string) => ({ ...row, starts_at: toUtc(l, s.tz), source: 'inzending' }))).select('id')) as Any[];
+  const made = must(await db.from('events').insert([...occurrences(s.local_start, s.repeats).map((l: string) => ({ ...row, starts_at: toUtc(l, s.tz) })),
+    ...(s.dates ?? []).map(({ local, tz, ...x }: Any) => ({ ...row, ...x, starts_at: toUtc(local, tz) }))].map(x => ({ ...x, category, source: 'inzending' }))).select('id')) as Any[];
   if (s.contact_email && s.role === 'organiser') must(await db.from('event_owners').insert(made.map(e => ({ event_id: e.id, email: s.contact_email }))));
   return made.length;
 }
 async function approve(id: string, patch: Any = {}) {
   const s = { ...must(await db.from('submissions').select('*').eq('id', id).single()) as Any, ...patch };
-  if (s.kind === 'club') s.local_start = null;
   complete(s);
   const { data: mine } = await db.from('submissions').update({ ...patch, status: 'approved' }).eq('id', id).eq('status', 'pending').select('id');
   if (!mine?.length) throw new Bad('done');
@@ -108,34 +123,60 @@ async function approve(id: string, patch: Any = {}) {
   const mailed = await mail(s.contact_email, `${s.title} is in the agenda`, [`Good news: "${s.title}" is now in our agenda${n > 1 ? `, with ${n} dates` : ''}.`, s.role === 'organiser' ? 'Sign in with this email address to change or cancel it.' : 'Thank you for the tip!'], ['See the agenda', `${SITE}/adult-party-lifestyle-agenda/`]);
   return { ok: true, added: n, mailed };
 }
+/* Stad per feest opzoeken, hooguit één vraag per seconde; de antwoorden bewaren we */
+async function locate(texts: string[]) {
+  const out = new Map<string, Any>(); let asked = 0;
+  for (const q of new Set(texts.filter(Boolean).map(t => t.slice(0, 200)))) {
+    const { data } = await db.from('geo_cache').select('q,hit').eq('q', q).maybeSingle();
+    if (data) { out.set(q, data.hit); continue; }
+    if (asked >= 40) continue; // de rest komt de volgende keer
+    let hit = null;
+    for (const t of tries(q)) {
+      if (asked++) await new Promise(r => setTimeout(r, 1100));
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=1&accept-language=en&q=${encodeURIComponent(t)}`, { headers: { 'User-Agent': 'LickOrLieAgenda/1.0 (+https://www.lickorlie.com)' }, signal: AbortSignal.timeout(10000) }).catch(() => null);
+      if (!r?.ok) throw new Fail('steden opzoeken');
+      if ((hit = toSpot((await r.json())[0]))) break;
+    }
+    must(await db.from('geo_cache').insert({ q, hit }).select('q'));
+    out.set(q, hit);
+  }
+  return out;
+}
 async function runFeed(id: string) {
   const f = must(await db.from('agenda_feeds').select('*').eq('id', id).eq('status', 'approved').single()) as Any;
   const done = async (last_problem: string | null, last_count: number | null, extra = {}) => { await db.from('agenda_feeds').update({ last_run: new Date().toISOString(), last_problem, last_count }).eq('id', id); return { problem: last_problem, found: last_count, ...extra }; };
-  let found: Any[];
-  try { found = await readFeed(f.url, f.tz); } catch (e) { return done(`Ophalen mislukt (${(e as Fail).code ?? 'fout'})`, null); }
-  if (!found.length) return done('Geen feesten gevonden', 0);
+  const fixed = { city: f.city, country: f.country, region: f.region, lat: f.lat, lng: f.lng };
+  let found: Any[], lost = 0;
+  try {
+    found = await readFeed(f.url, f.tz);
+    const spots = f.multi ? await locate(found.map(x => x.place)) : null, all = found.length;
+    // 'float' = tijd zonder tijdzone: die geldt in de stad van het feest zelf
+    found = found.map(x => { const s = spots ? spots.get((x.place ?? '').slice(0, 200)) : fixed; return s && { ...x, spot: s, noTime: x.local.endsWith('00:00'), at: toUtc(x.local, spots && x.float ? zoneOf(s.country, s.region, s.city) : f.tz) }; }).filter(Boolean).map(x => ({ ...x, local: toLocal(x.at, f.tz) }));
+    lost = all - found.length;
+  } catch (e) { return done(`Ophalen mislukt (${(e as Fail).code ?? 'fout'})`, null); }
+  if (!found.length) return done(lost ? `Bij ${lost} feesten geen stad gevonden` : 'Geen feesten gevonden', 0);
   const now = new Date(Date.now() - 864e5).toISOString(), cols = 'id,title,starts_at,url,active,source';
   const known = must(await db.from('event_owners').select(`event_id, events!inner(${cols})`).eq('feed_id', id).gte('events.starts_at', now).limit(1000)).map((r: Any) => r.events) as Any[];
   const p: Any = compare(found, known, f.tz);
   if (p.problem) return done(p.problem, found.length);
   // Staat het feest al via een andere weg in de agenda, dan niet dubbel plaatsen
-  const other = must(await db.from('events').select('title,starts_at,url,venue').eq('active', true).gte('starts_at', now).or(`city.eq."${(f.city ?? '').replace(/["\\]/g, '')}",venue.eq."${(f.venue ?? '').replace(/["\\]/g, '')}"`).limit(1000)) as Any[];
+  const other = must(await db.from('events').select('title,starts_at,url,venue').eq('active', true).gte('starts_at', now).or([...new Set(found.map(x => x.spot.city))].slice(0, 60).map(c => `city.eq."${String(c ?? '').replace(/["\\]/g, '')}"`).concat(`venue.eq."${(f.venue ?? '').replace(/["\\]/g, '')}"`).join(',')).limit(1000)) as Any[];
   const twin = (x: Any) => other.some(o => toLocal(o.starts_at, f.tz).slice(0, 10) === x.local.slice(0, 10) && (o.title.toLowerCase() === x.title.toLowerCase() || (o.url && o.url === x.url)));
   const fresh = p.fresh.filter((x: Any) => !twin(x));
   if (fresh.length) {
-    const made = must(await db.from('events').insert(fresh.map((x: Any) => ({ title: x.title, starts_at: toUtc(x.local, f.tz), url: x.url || (/\.ics|calendar\.google/.test(f.url) ? null : f.url), venue: f.venue || x.venue || null, city: f.city, country: f.country, region: f.region, lat: f.lat, lng: f.lng, spice_level: f.spice_level, category: 'Party', source: 'agendalink' }))).select('id')) as Any[];
+    const made = must(await db.from('events').insert(fresh.map((x: Any) => ({ title: x.title, starts_at: x.at, url: x.url || (/\.ics|calendar\.google/.test(f.url) ? null : f.url), venue: (f.multi ? x.venue?.split(',')[0] || f.venue : f.venue || x.venue) || null, ...x.spot, spice_level: f.spice_level, category: 'Party', source: 'agendalink' }))).select('id')) as Any[];
     must(await db.from('event_owners').insert(made.map(e => ({ event_id: e.id, email: f.contact_email, feed_id: id }))));
   }
   let changed = 0;
   for (const [x, k] of p.pairs) {
-    const patch: Any = {}, t = x.local.endsWith('00:00') ? null : toUtc(x.local, f.tz);
+    const patch: Any = {}, t = x.noTime ? null : x.at;
     if (x.title !== k.title) patch.title = x.title;
     if (t && Date.parse(t) !== Date.parse(k.starts_at)) patch.starts_at = t;
     if (!k.active && k.source === 'verdwenen') Object.assign(patch, { active: true, source: 'agendalink' });
     if (Object.keys(patch).length) { must(await db.from('events').update(patch).eq('id', k.id)); changed++; }
   }
   if (p.gone.length) must(await db.from('events').update({ active: false, source: 'verdwenen' }).in('id', p.gone.map((k: Any) => k.id)));
-  return done(null, found.length, { new: fresh.length, changed, gone: p.gone.length, double: p.fresh.length - fresh.length });
+  return done(null, found.length, { new: fresh.length, changed, gone: p.gone.length, double: p.fresh.length - fresh.length, lost });
 }
 
 /* ---------- Acties ---------- */
@@ -147,9 +188,7 @@ async function act(req: Request, b: Any) {
   if (String(b.action).startsWith('admin_')) {
     await admin(req);
     if (b.action === 'admin_approve') {
-      const old = must(await db.from('submissions').select('kind,local_start').eq('id', b.id).single()) as Any;
-      const { kind: _k, ...d } = await details({ ...b.patch, kind: old.kind });
-      return approve(b.id, d);
+      return approve(b.id, await details(b.patch));
     }
     if (b.action === 'admin_reject') {
       const table = b.feed ? 'agenda_feeds' : 'submissions', reply = str(b.reply, 1000);
@@ -157,10 +196,10 @@ async function act(req: Request, b: Any) {
       return { ok: true, mailed: reply ? await mail(row.contact_email, 'About your party in our agenda', [`Thanks for sending in "${row.title ?? row.url}". We can't add it as it is.`, reply]) : false };
     }
     if (b.action === 'admin_feed') {
-      const { tz, ...where } = spot(b.patch);
-      if (!where.city || !where.country) throw new Bad('city');
+      const { tz, ...where } = spot(b.patch), multi = b.patch.multi === true;
+      if (!multi && (!where.city || !where.country)) throw new Bad('city');
       const before = must(await db.from('agenda_feeds').select('status').eq('id', b.id).single()) as Any;
-      const f = must(await db.from('agenda_feeds').update({ ...where, tz, spice_level: spice(b.patch.spice_level), status: 'approved' }).eq('id', b.id).select('*').single()) as Any;
+      const f = must(await db.from('agenda_feeds').update({ ...where, tz, multi, spice_level: spice(b.patch.spice_level), status: 'approved' }).eq('id', b.id).select('*').single()) as Any;
       const r = await runFeed(b.id) as Any;
       if (before.status === 'pending' && !r.problem) await mail(f.contact_email, 'Your calendar is linked', [`We linked your calendar and found ${r.found} parties. We check it every Monday, so you don't have to do anything.`, 'Sign in with this email address to see your parties.'], ['See the agenda', `${SITE}/adult-party-lifestyle-agenda/`]);
       return r;
@@ -176,7 +215,7 @@ async function act(req: Request, b: Any) {
       await limit(ip, 'read', 40);
       const l = await readFeed(b.url, zone(b.tz)) as Any[];
       if (!l.length) throw new Fail('empty');
-      return { count: l.length, first: l.slice(0, 5).map(e => ({ title: e.title, local: e.local })), venue: l[0].venue ?? null };
+      return { count: l.length, noPlace: l.filter(e => !e.place).length, first: l.slice(0, 5).map(e => ({ title: e.title, local: e.local, place: e.place?.slice(0, 80) ?? '' })), venue: l[0].venue ?? null };
     }
     case 'submit': {
       const me = await organiser(b.session), role = me ? 'organiser' : oneOf(b.role, ['organiser', 'fan'], 'fan');
@@ -184,24 +223,25 @@ async function act(req: Request, b: Any) {
       if (me) Object.assign(row, { organiser_id: me.id, contact_email: me.email });
       if (role === 'organiser') { complete(row); if (!row.contact_email) throw new Bad('email'); } else if (!row.title && !row.url) throw new Bad('title');
       if (b.change_of) {
-        if (!me || row.kind === 'club' || !(await eventsOf(me, 'id')).some(e => e.id === b.change_of)) throw new Bad('owner', 403);
-        Object.assign(row, { change_of: b.change_of, repeats: 'once' });
+        if (!me || !row.local_start || !(await eventsOf(me, 'id')).some(e => e.id === b.change_of)) throw new Bad('owner', 403);
+        Object.assign(row, { change_of: b.change_of, repeats: 'once', dates: null });
         await db.from('submissions').update({ status: 'rejected', reply: 'Vervangen door een nieuwere wijziging' }).eq('change_of', b.change_of).eq('status', 'pending');
       }
       await limit(ip, 'submit', 15);
       const { id } = must(await db.from('submissions').insert(row).select('id').single()) as Any;
       if (me) { await db.from('organisers').update({ name: row.contact_name ?? me.name, phone: row.contact_phone ?? me.phone }).eq('id', me.id); if (me.trusted) { await approve(id); return { ok: true, live: true }; } }
       else if (role === 'organiser') await mail(row.contact_email, 'We got your party', ["Thanks for sending in your party. We check everything before it goes into the agenda, and let you know when it's there.", "Didn't send us anything? Then you can ignore this email."]); // bewust zonder ingevulde tekst: anders kan iemand via ons mails sturen
+      await notify(`${row.title ?? row.url} (${role === 'fan' ? 'tip van een gebruiker' : 'organisator'})`);
       return { ok: true };
     }
     case 'submit_feed': {
-      const me = await organiser(b.session), row: Any = { url: (await check(b.url)).href, spice_level: spice(b.spice_level), ...spot(b), ...contact(b) };
+      const me = await organiser(b.session), row: Any = { multi: b.multi === true, url: (await check(b.url)).href, spice_level: spice(b.spice_level), ...spot(b), ...contact(b) };
       if (me) Object.assign(row, { organiser_id: me.id, contact_email: me.email });
       if (!row.contact_email) throw new Bad('email');
-      if (!row.city || !row.country) throw new Bad('city');
+      if (!row.multi && (!row.city || !row.country)) throw new Bad('city');
       await limit(ip, 'submit', 15);
       const { data: same } = await db.from('agenda_feeds').select('id').eq('url', row.url).neq('status', 'rejected').limit(1);
-      if (!same?.length) must(await db.from('agenda_feeds').insert(row));
+      if (!same?.length) { must(await db.from('agenda_feeds').insert(row)); await notify(`Agendalink: ${row.url}`); }
       return { ok: true };
     }
     case 'login': {

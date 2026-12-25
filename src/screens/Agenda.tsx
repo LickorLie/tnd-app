@@ -190,7 +190,7 @@ const Parties: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: Place
               </>}
             </div>
           )}
-          {allRows && when !== 'saved' && hits.length <= shown && <p className="pt-5 text-muted">Missing a party, club or cruise? <button type="button" className="min-h-[44px] font-semibold text-ink underline underline-offset-4" onClick={() => onView('add')}>Tell us</button></p>}
+          {allRows && when !== 'saved' && hits.length <= shown && <p className="pt-5 text-muted">Missing a party or place? <button type="button" className="min-h-[44px] font-semibold text-ink underline underline-offset-4" onClick={() => onView('add')}>Tell us</button></p>}
           {hits.length > shown && <button type="button" className="ag-more" onClick={more}>Show more parties</button>}
           {outfit && hits.length > 0 && (
             <a href={outfit.link} target="_blank" rel="noopener noreferrer sponsored"

@@ -35,7 +35,30 @@
   },
   "countries": {
     "GB": "Europe/London",
-    "IE": "Europe/London",
-    "PT": "Europe/Lisbon"
+    "IE": "Europe/Dublin",
+    "PT": "Europe/Lisbon",
+    "GR": "Europe/Athens",
+    "CY": "Asia/Nicosia",
+    "FI": "Europe/Helsinki",
+    "EE": "Europe/Tallinn",
+    "LV": "Europe/Riga",
+    "LT": "Europe/Vilnius",
+    "RO": "Europe/Bucharest",
+    "BG": "Europe/Sofia",
+    "TR": "Europe/Istanbul",
+    "IS": "Atlantic/Reykjavik",
+    "CA": "America/Toronto",
+    "MX": "America/Mexico_City",
+    "JM": "America/Jamaica",
+    "DO": "America/Santo_Domingo",
+    "CW": "America/Curacao",
+    "AW": "America/Aruba",
+    "BR": "America/Sao_Paulo",
+    "AR": "America/Argentina/Buenos_Aires",
+    "AU": "Australia/Sydney",
+    "NZ": "Pacific/Auckland",
+    "ZA": "Africa/Johannesburg",
+    "TH": "Asia/Bangkok",
+    "IL": "Asia/Jerusalem"
   }
 }

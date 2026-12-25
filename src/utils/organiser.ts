@@ -17,9 +17,9 @@ export async function api<T = { ok: boolean }>(action: string, body: object = {}
   return d;
 }
 const TEXT: Record<string, string> = {
-  offline: "Couldn't connect. Check your internet and try again.", limit: "That's a lot in one hour. Please try again later.",
+  other: 'Tell us what it is.', offline: "Couldn't connect. Check your internet and try again.", limit: "That's a lot in one hour. Please try again later.",
   no_email: 'Add your email address, so we can tell you when it is online.', email: "This email address doesn't look right.", url: "This link doesn't look right. Copy it from your browser.",
-  title: 'Add a name.', city: 'Choose a city from the list.', date: 'Choose a date from today on.', ends: 'The last day has to be after the first day.',
+  title: 'Add a name.', city: 'Choose a city from the list.', dates: 'Every date needs a day and a city.', interval: 'Fill in a number from 1 to 99.', no_place: "We found parties, but no city with them. Please use the form: there you can add a city for every date.", date: 'Choose a date from today on.', ends: 'The last day has to be after the first day.',
   social: "We can't read Instagram, Facebook or Linktree. Use the agenda on your own website.", file: "This is an image or PDF. We need a page with the parties as text.",
   blocked: "This website doesn't allow us to read the page.", unreachable: "We couldn't open this page. Is it public?", empty: 'We opened the page, but found no parties with a full date we can read.',
   mail_off: "We can't send sign-in links right now. Please use the form for now.", token: 'This sign-in link was already used or has expired. Ask for a new one.',

@@ -78,11 +78,16 @@ const validTz = z => { try { new Intl.DateTimeFormat('en', { timeZone: z }); ret
 export const addDays = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
 const nth = d => Math.ceil(+d.slice(8) / 7), wd = d => new Date(d).getUTCDay();
 const isLast = d => addDays(d, 7).slice(5, 7) !== d.slice(5, 7);
-/* Elke week, of elke maand op dezelfde weekdag (2e vrijdag); de 5e telt als laatste */
-export function occurrences(local, repeats, days = HORIZON) {
-  const d0 = local.slice(0, 10), t = local.slice(10), out = [local];
-  if (repeats === 'once') return out;
-  for (let i = 7; i <= days; i += 7) { const d = addDays(d0, i); if (repeats === 'weekly' || (nth(d0) === 5 ? isLast(d) : nth(d) === nth(d0))) out.push(d + t); }
+/* Interval als '2w', '3m' of '1y'. Maanden en jaren vallen op dezelfde weekdag (2e vrijdag); de 5e telt als laatste.
+   Weken zetten we een half jaar vooruit, maanden een jaar, jaren tot en met de volgende keer. */
+export function occurrences(local, repeats) {
+  const d0 = local.slice(0, 10), t = local.slice(10), out = [local], m = /^(\d+)([wmy])$/.exec(repeats);
+  if (!m) return out;
+  const step = m[2] === 'y' ? m[1] * 12 : +m[1], days = m[2] === 'w' ? HORIZON : Math.max(366, step * 31 + 7);
+  for (let i = 7; i <= days; i += 7) {
+    const d = addDays(d0, i), months = (+d.slice(0, 4) - +d0.slice(0, 4)) * 12 + +d.slice(5, 7) - +d0.slice(5, 7);
+    if (m[2] === 'w' ? (i / 7) % step === 0 : months > 0 && months % step === 0 && (nth(d0) === 5 ? isLast(d) : nth(d) === nth(d0))) out.push(d + t);
+  }
   return out;
 }
 
@@ -110,11 +115,11 @@ export function readIcs(raw, tz, base, today) {
     const s = stamp(f.DTSTART, z.DTSTART, tz);
     if (!s) continue;
     if (f['RECURRENCE-ID']) moved.add(`${f.UID}|${stamp(f['RECURRENCE-ID'], z['RECURRENCE-ID'], tz)?.slice(0, 10)}`);
-    if (f.STATUS !== 'CANCELLED') items.push({ f, s, ex });
+    if (f.STATUS !== 'CANCELLED') items.push({ f, s, ex, zoned: !!z.DTSTART && f.DTSTART.includes('T') });
   }
   const out = [], un = v => text((v || '').replace(/\\n/gi, ' ').replace(/\\(.)/g, '$1')), last = addDays(today, HORIZON);
-  for (const { f, s, ex } of items) {
-    const base1 = { title: un(f.SUMMARY), url: /^https?:/.test(f.URL || '') ? f.URL : base, venue: un(f.LOCATION) };
+  for (const { f, s, ex, zoned } of items) {
+    const base1 = { title: un(f.SUMMARY), url: /^https?:/.test(f.URL || '') ? f.URL : base, venue: un(f.LOCATION), place: un(f.LOCATION), float: !/Z$/.test(f.DTSTART) && !zoned };
     if (!f.RRULE || f['RECURRENCE-ID']) { out.push({ ...base1, local: s }); continue; }
     const r = Object.fromEntries(f.RRULE.split(';').map(x => x.split('='))), d0 = s.slice(0, 10), step = Math.max(1, +r.INTERVAL || 1);
     const until = r.UNTIL ? stamp(r.UNTIL, null, tz)?.slice(0, 10) : null, by = (r.BYDAY || '').split(',').filter(Boolean);
@@ -146,7 +151,8 @@ export function readJsonLd(html, tz, base) {
     if (!o || typeof o !== 'object' || n > 12) return;
     if ([o['@type']].flat().some(t => /Event$|^Festival$/.test(t)) && o.name && o.startDate) {
       const l = [o.location].flat()[0] || {}, a = l.address || {}, s = iso(o.startDate, tz), e = iso(o.endDate, tz);
-      if (s && !/Cancelled|Postponed/.test(o.eventStatus || '')) out.push({ title: text(o.name), local: s, ends: e?.slice(0, 10), url: abs(o.url || base, base), venue: text(l.name), city: text(typeof a === 'object' ? a.addressLocality : '') });
+      if (s && !/Cancelled|Postponed/.test(o.eventStatus || '')) out.push({ title: text(o.name), local: s, ends: e?.slice(0, 10), url: abs(o.url || base, base), venue: text(l.name), city: text(typeof a === 'object' ? a.addressLocality : ''), float: !/T.*(Z|[+-]\d\d:?\d\d)$/.test(o.startDate),
+        place: text(typeof a === 'object' ? [a.addressLocality || a.addressRegion, a.addressCountry?.name || a.addressCountry].filter(Boolean).join(', ') : a) });
     }
     for (const v of Object.values(o)) walk(v, n + 1);
   };
@@ -160,13 +166,13 @@ function readWix(html, tz, base) {
   try { walk(JSON.parse(m[1])); } catch { return []; }
   const host = new URL(base).host.replace(/\./g, '\\.');
   const links = new Map([...html.matchAll(new RegExp(`https?://${host}/[\\w-]+/([^"'?&<\\\\/\\s]+)(?=["'?&<\\\\])`, 'g'))].reverse().map(l => [l[1], l[0]]));
-  return [...found.values()].filter(o => !o.scheduling.config.scheduleTbd).map(o => ({ title: text(o.title), local: toLocal(o.scheduling.config.startDate, tz), url: links.get(o.slug) || base }));
+  return [...found.values()].filter(o => !o.scheduling.config.scheduleTbd).map(o => ({ title: text(o.title), local: toLocal(o.scheduling.config.startDate, tz), url: links.get(o.slug) || base, place: text(o.location?.address || o.location?.name) }));
 }
 async function readTribe(origin, tz) {
   const out = [];
   for (let p = 1; p <= 4; p++) {
     const d = JSON.parse((await get(`${origin}/wp-json/tribe/events/v1/events?per_page=50&page=${p}`)).body);
-    for (const e of d.events || []) out.push({ title: text(e.title), local: e.all_day ? e.start_date.slice(0, 10) + 'T00:00' : e.start_date.slice(0, 16).replace(' ', 'T'), url: e.url, venue: text(e.venue?.venue) });
+    for (const e of d.events || []) out.push({ title: text(e.title), local: e.all_day ? e.start_date.slice(0, 10) + 'T00:00' : e.start_date.slice(0, 16).replace(' ', 'T'), url: e.url, venue: text(e.venue?.venue), float: true, place: text([e.venue?.city, e.venue?.country].filter(Boolean).join(', ')) });
     if (p >= (d.total_pages ?? 1)) break;
   }
   return out;

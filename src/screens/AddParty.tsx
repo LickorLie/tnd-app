@@ -8,11 +8,16 @@ import { Btn, Segmented, Sheet } from '../components/ui';
 import WorldCitySearch, { CityHit } from '../components/WorldCitySearch';
 
 type Step = 'who' | 'how' | 'form' | 'feed' | 'login' | 'account' | 'done';
-type Kind = 'party' | 'club' | 'cruise';
+type Kind = 'party' | 'club' | 'spa' | 'cruise' | 'other';
+const KINDS: [Kind, string][] = [['party', 'Party'], ['club', 'Club'], ['spa', 'Spa & wellness'], ['cruise', 'Cruise'], ['other', 'Other']];
+const NOUN: Record<Kind, string> = { party: 'party', club: 'club', spa: 'spa', cruise: 'cruise', other: 'event or place' };
+const REPEAT: [string, string][] = [['once', 'Once'], ['1w', 'Every week'], ['2w', 'Every 2 weeks'], ['1m', 'Every month'], ['2m', 'Every 2 months'], ['3m', 'Every 3 months'], ['6m', 'Every 6 months'], ['1y', 'Every year'], ['custom', 'My own interval'], ['dates', 'On different dates or in different cities']];
+const MOODS: [number, string, string][] = [[1, 'Flirty', 'Dancing and flirting. No playroom.'], [2, 'Playful', "Party first. There is a playroom if you want it."], [3, 'Wild', 'It is all about the playrooms.']];
+type Row = Where & { id: number; date: string; time: string; venue: string };
 type Where = { city: string; country: string; region: string; lat: number | null; lng: number | null };
-type Form = Where & { kind: Kind; title: string; url: string; date: string; time: string; ends_on: string; repeats: 'once' | 'weekly' | 'monthly'; venue: string; description: string; spice_level: number };
+type Form = Where & { kind: Kind; title: string; url: string; date: string; time: string; ends_on: string; repeats: string; every: string; unit: 'w' | 'm' | 'y'; kind_other: string; venue: string; description: string; spice_level: number };
 const NOWHERE: Where = { city: '', country: '', region: '', lat: null, lng: null };
-const EMPTY: Form = { kind: 'party', title: '', url: '', date: '', time: '', ends_on: '', repeats: 'once', venue: '', description: '', spice_level: 0, ...NOWHERE };
+const EMPTY: Form = { kind: 'party', title: '', url: '', date: '', time: '', ends_on: '', repeats: 'once', every: '', unit: 'm', kind_other: '', venue: '', description: '', spice_level: 0, ...NOWHERE };
 type Contact = { contact_name: string; contact_email: string; contact_phone: string; website: string };
 
 const field = 'w-full h-12 px-3.5 rounded-field bg-paper border border-sand-strong text-[16px] placeholder:text-muted outline-none hover:border-muted focus:border-2 focus:border-focus';
@@ -33,6 +38,7 @@ const Option: React.FC<{ icon?: React.ReactNode; title: string; text: string; on
 );
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const tzOf = (w: Where) => eventZone({ country: w.country || 'NL', region: w.region, city: w.city });
+const weekday = (day: string) => dayToDate(day).toLocaleDateString('en-GB', { weekday: 'long' });
 const nice = (day: string) => dayToDate(day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 /* In Nederland en België onze eigen provincienamen gebruiken, zodat het feest op de juiste regiopagina komt */
 const toWhere = (h: CityHit): Where => {
@@ -59,14 +65,19 @@ const ContactFields: React.FC<{ v: Contact; set: (c: Contact) => void; required?
 /* ---------- Formulier ---------- */
 const PartyForm: React.FC<{ organiser: boolean; me: Me | null; edit?: MyEvent; contact: Contact; setContact: (c: Contact) => void; onDone: (live: boolean) => void }> = ({ organiser, me, edit, contact, setContact, onDone }) => {
   const [f, setF] = useState<Form>(() => edit ? {
-    ...EMPTY, kind: edit.category === 'Cruise' ? 'cruise' : 'party', title: edit.title, url: edit.url || '', date: eventDay(edit), time: eventTime(edit) || '', ends_on: edit.ends_on || '', venue: edit.venue || '',
+    ...EMPTY, kind: edit.category === 'Cruise' || edit.ends_on ? 'cruise' : 'party', title: edit.title, url: edit.url || '', date: eventDay(edit), time: eventTime(edit) || '', ends_on: edit.ends_on || '', venue: edit.venue || '',
     description: edit.description || '', spice_level: edit.spice_level || 0, city: edit.city || '', country: edit.country || '', region: edit.region || '', lat: edit.lat, lng: edit.lng,
   } : EMPTY);
   const [busy, setBusy] = useState<'' | 'send' | 'fill'>('');
   const [error, setError] = useState('');
   const [filled, setFilled] = useState('');
   const set = (p: Partial<Form>) => { setF(v => ({ ...v, ...p })); setError(''); };
-  const { kind } = f, dated = kind !== 'club';
+  const [rows, setRows] = useState<Row[]>([]);
+  const { kind } = f, dated = kind !== 'club' && kind !== 'spa', mustDate = kind === 'party' || kind === 'cruise', noun = NOUN[kind];
+  const canRepeat = organiser && !edit && dated && kind !== 'cruise', many = canRepeat && f.repeats === 'dates';
+  const repeats = !canRepeat ? 'once' : f.repeats === 'custom' ? `${f.every}${f.unit}` : f.repeats;
+  const addRow = () => setRows(l => { const { city, country, region, lat, lng } = l[l.length - 1] || f; return [...l, { id: Date.now(), date: '', time: (l[l.length - 1] || f).time, venue: '', city, country, region, lat, lng }]; });
+  const setRow = (id: number, p: Partial<Row>) => { setRows(l => l.map(r => (r.id === id ? { ...r, ...p } : r))); setError(''); };
 
   const prefill = async () => {
     setBusy('fill'); setError(''); setFilled('');
@@ -80,11 +91,11 @@ const PartyForm: React.FC<{ organiser: boolean; me: Me | null; edit?: MyEvent; c
   };
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
-    const bad = !f.title.trim() && (organiser || !f.url.trim()) ? (organiser ? 'title' : 'none') : organiser && !f.city ? 'city' : organiser && dated && !f.date ? 'date' : dated && f.date && f.date < today() ? 'date' : kind === 'cruise' && ((organiser && !f.ends_on) || (f.ends_on && f.ends_on < f.date)) ? 'ends' : organiser && !me && !contact.contact_email.trim() ? 'no_email' : '';
+    const bad = !f.title.trim() && (organiser || !f.url.trim()) ? (organiser ? 'title' : 'none') : organiser && kind === 'other' && !f.kind_other.trim() ? 'other' : organiser && mustDate && !f.date ? 'date' : dated && f.date && f.date < today() ? 'date' : organiser && !f.city ? 'city' : canRepeat && f.repeats === 'custom' && !/^[1-9]\d?$/.test(f.every) ? 'interval' : many && rows.some(r => !r.date || r.date < today() || !r.city) ? 'dates' : kind === 'cruise' && ((organiser && !f.ends_on) || (f.ends_on && f.ends_on < f.date)) ? 'ends' : organiser && !me && !contact.contact_email.trim() ? 'no_email' : '';
     if (bad) { setError(bad === 'none' ? 'Add a name or a link.' : say(new ApiError(bad))); return; }
     setBusy('send'); setError('');
     try {
-      const d = await api<{ live?: boolean }>('submit', { role: organiser ? 'organiser' : 'fan', ...f, tz: tzOf(f), ...contact, change_of: edit?.id });
+      const d = await api<{ live?: boolean }>('submit', { role: organiser ? 'organiser' : 'fan', ...f, repeats, dates: many ? rows.map(r => ({ ...r, tz: tzOf(r) })) : undefined, tz: tzOf(f), ...contact, change_of: edit?.id });
       track('party_submitted', { role: organiser ? 'organiser' : 'fan', kind });
       onDone(!!d.live);
     } catch (err) { setError(say(err)); setBusy(''); }
@@ -92,39 +103,63 @@ const PartyForm: React.FC<{ organiser: boolean; me: Me | null; edit?: MyEvent; c
 
   return (
     <form onSubmit={send} noValidate className="space-y-4">
-      {!edit && <Segmented value={kind} onChange={v => set({ kind: v })} options={[{ value: 'party', label: 'Party' }, { value: 'club', label: 'Club' }, { value: 'cruise', label: 'Cruise' }]} />}
-      <Field label={kind === 'club' ? 'Website' : `Link to the ${kind}`} optional hint={filled || undefined}>
+      {!edit && <div>
+        <div role="group" aria-label="What is it?" className="flex flex-wrap gap-2">{KINDS.map(([k, l]) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => set({ kind: k })} className={`h-11 px-4 rounded-full border text-[15px] font-semibold ${kind === k ? 'bg-ink text-cream border-ink' : 'border-sand-strong hover:bg-paper-hover'}`}>{l}</button>)}</div>
+        {organiser && (kind === 'club' || kind === 'spa') && <p className="text-[13px] text-muted mt-2">This adds the place itself. Is there a party there? Then choose Party.</p>}
+      </div>}
+      {kind === 'other' && <Field label="What is it?" optional={!organiser}><input maxLength={40} placeholder="Workshop, festival, bar…" className={field} value={f.kind_other} onChange={e => set({ kind_other: e.target.value })} /></Field>}
+      <Field label={dated && kind !== 'other' ? `Link to the ${noun}` : 'Website'} optional hint={filled || undefined}>
         <span className="flex gap-2">
           <input type="url" inputMode="url" maxLength={500} placeholder="https://" className={field} value={f.url} onChange={e => { set({ url: e.target.value }); setFilled(''); }} />
           {!edit && <Btn type="button" className="!h-12 shrink-0" disabled={!f.url.trim() || !!busy} onClick={prefill}>{busy === 'fill' ? 'Reading…' : 'Fill in for me'}</Btn>}
         </span>
       </Field>
-      <Field label={kind === 'club' ? 'Name of the club' : `Name of the ${kind}`}><input maxLength={200} className={field} value={f.title} onChange={e => set({ title: e.target.value })} /></Field>
+      <Field label={kind === 'other' ? 'Name' : `Name of the ${noun}`}><input maxLength={200} className={field} value={f.title} onChange={e => set({ title: e.target.value })} /></Field>
       {dated && (
         <div className="grid grid-cols-2 gap-3">
-          <Field label={kind === 'cruise' ? 'First day' : 'Date'} optional={!organiser}><input type="date" min={today()} className={`${field} date-field`} value={f.date} onChange={e => set({ date: e.target.value })} /></Field>
+          <Field label={kind === 'cruise' ? 'First day' : many ? 'Date 1' : 'Date'} optional={!organiser || !mustDate} hint={kind === 'other' ? 'Always open? Leave it empty.' : undefined}><input type="date" min={today()} className={`${field} date-field`} value={f.date} onChange={e => set({ date: e.target.value })} /></Field>
           {kind === 'cruise'
             ? <Field label="Last day" optional={!organiser}><input type="date" min={f.date || today()} className={`${field} date-field`} value={f.ends_on} onChange={e => set({ ends_on: e.target.value })} /></Field>
             : <Field label="Starts at" optional><input type="time" className={`${field} date-field`} value={f.time} onChange={e => set({ time: e.target.value })} /></Field>}
         </div>
       )}
-      {kind === 'party' && organiser && !edit && (
-        <div role="group" aria-label="How often?">
-          <span className="block text-[14px] font-semibold mb-1">How often?</span>
-          <Segmented small value={f.repeats} onChange={v => set({ repeats: v })} options={[{ value: 'once', label: 'Once' }, { value: 'weekly', label: 'Every week' }, { value: 'monthly', label: 'Every month' }]} />
-          {f.repeats !== 'once' && f.date && <p className="text-[13px] text-muted mt-1">{f.repeats === 'weekly' ? `Every ${dayToDate(f.date).toLocaleDateString('en-GB', { weekday: 'long' })}` : `Same weekday each month: every ${['1st', '2nd', '3rd', '4th', 'last'][Math.ceil(+f.date.slice(8) / 7) - 1]} ${dayToDate(f.date).toLocaleDateString('en-GB', { weekday: 'long' })}`}, for the next 6 months.</p>}
+      {canRepeat && f.date && (
+        <div>
+          <Field label="How often?"><select className={field} value={f.repeats} onChange={e => { set({ repeats: e.target.value }); if (e.target.value === 'dates' && !rows.length) addRow(); }}>{REPEAT.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+          {f.repeats === 'custom' && <div className="flex items-center gap-2 mt-2"><span className="text-[15px]">Every</span>
+            <input aria-label="Number" inputMode="numeric" maxLength={2} className={`${field} !w-16 text-center`} value={f.every} onChange={e => set({ every: e.target.value.replace(/\D/g, '') })} />
+            <select aria-label="Weeks, months or years" className={field} value={f.unit} onChange={e => set({ unit: e.target.value as Form['unit'] })}><option value="w">weeks</option><option value="m">months</option><option value="y">years</option></select></div>}
+          {/[wmy]$/.test(repeats) && /^\d/.test(repeats) && <p className="text-[13px] text-muted mt-1">{repeats.endsWith('w') ? `On ${weekday(f.date)}s. We add the dates for the next 6 months.` : `Always on the ${['1st', '2nd', '3rd', '4th', 'last'][Math.ceil(+f.date.slice(8) / 7) - 1]} ${weekday(f.date)} of the month. ${repeats.endsWith('y') ? 'We add the next date too.' : 'We add the dates for the next 12 months.'}`} Does a date change? Choose different dates instead.</p>}
         </div>
       )}
-      <CitySearch label={`${kind === 'cruise' ? 'Leaves from (city)' : 'City'}${organiser ? '' : ' · optional'}`} value={f} onChange={w => set(w)} />
-      {dated && <Field label={kind === 'cruise' ? 'Ship' : 'Club or location'} optional hint={kind === 'party' && organiser ? 'Secret location? Leave this empty.' : undefined}><input maxLength={120} className={field} value={f.venue} onChange={e => set({ venue: e.target.value })} /></Field>}
-      {organiser && dated && (
-        <div role="group" aria-label="What kind of night is it?">
-          <span className="block text-[14px] font-semibold mb-1">What kind of night is it?<span className="font-normal text-muted"> · optional</span></span>
-          <Segmented small value={String(f.spice_level)} onChange={v => set({ spice_level: +v === f.spice_level ? 0 : +v })} options={[{ value: '1', label: 'Flirty' }, { value: '2', label: 'Playful' }, { value: '3', label: 'Wild' }]} />
-          <p className="text-[13px] text-muted mt-1">{['', 'Dancing and flirting. No playroom.', 'Party first. A playroom is there if you want it.', 'Playrooms are central.'][f.spice_level]}</p>
-        </div>
+      <CitySearch label={`${kind === 'cruise' ? 'Leaves from (city)' : many ? 'City for date 1' : 'City'}${organiser ? '' : ' · optional'}`} value={f} onChange={w => set(w)} />
+      {dated && <Field label={kind === 'cruise' ? 'Ship' : 'Club or location'} optional hint={kind !== 'cruise' && organiser ? 'Secret location? Leave this empty.' : undefined}><input maxLength={120} className={field} value={f.venue} onChange={e => set({ venue: e.target.value })} /></Field>}
+      {many && <div className="space-y-3">
+        {rows.map((r, i) => (
+          <fieldset key={r.id} className="rounded-card border border-sand p-4 pt-2 space-y-3">
+            <legend className="sr-only">Date {i + 2}</legend>
+            <div className="flex items-center justify-between"><b className="font-semibold">Date {i + 2}</b><button type="button" aria-label={`Remove date ${i + 2}`} className="w-11 h-11 -mr-3 grid place-items-center text-muted hover:text-ink" onClick={() => setRows(l => l.filter(x => x.id !== r.id))}><X size={18} /></button></div>
+            <div className="grid grid-cols-2 gap-3 !mt-0">
+              <Field label="Date"><input type="date" min={today()} className={`${field} date-field`} value={r.date} onChange={e => setRow(r.id, { date: e.target.value })} /></Field>
+              <Field label="Starts at" optional><input type="time" className={`${field} date-field`} value={r.time} onChange={e => setRow(r.id, { time: e.target.value })} /></Field>
+            </div>
+            <CitySearch value={r} onChange={w => setRow(r.id, w)} />
+            <Field label="Club or location" optional><input maxLength={120} className={field} value={r.venue} onChange={e => setRow(r.id, { venue: e.target.value })} /></Field>
+          </fieldset>
+        ))}
+        {rows.length < 60 && <Btn type="button" full onClick={addRow}>+ Add a date</Btn>}
+      </div>}
+      {organiser && dated && kind !== 'cruise' && (
+        <fieldset>
+          <legend className="text-[14px] font-semibold mb-1">What kind of night is it?<span className="font-normal text-muted"> · optional</span></legend>
+          <div className="space-y-2">{MOODS.map(([n, name, text]) => (
+            <button key={n} type="button" aria-pressed={f.spice_level === n} onClick={() => set({ spice_level: f.spice_level === n ? 0 : n })} className={`w-full flex items-center gap-3 text-left px-3.5 py-2.5 rounded-field border ${f.spice_level === n ? 'border-2 border-focus bg-blush text-on-soft' : 'bg-paper border-sand-strong hover:bg-paper-hover'}`}>
+              <span className="flex-1"><b className="block font-semibold text-[15px]">{name}</b><span className={`block text-[14px] ${f.spice_level === n ? '' : 'text-muted'}`}>{text}</span></span>
+              {f.spice_level === n && <Check size={18} className="shrink-0" />}
+            </button>))}</div>
+        </fieldset>
       )}
-      <Field label={organiser ? 'Short description' : `Why do you like this ${kind}?`} optional><textarea rows={3} maxLength={600} className={`${field} h-auto py-3`} value={f.description} onChange={e => set({ description: e.target.value })} /></Field>
+      <Field label={organiser ? 'Short description' : `Why do you like this ${noun}?`} optional><textarea rows={3} maxLength={600} className={`${field} h-auto py-3`} value={f.description} onChange={e => set({ description: e.target.value })} /></Field>
       <ContactFields v={contact} set={setContact} required={organiser} me={me} />
       {error && <Problem>{error}</Problem>}
       <Btn variant="primary" full type="submit" disabled={!!busy}>{busy === 'send' ? 'Sending…' : edit ? 'Send the change' : organiser ? 'Send in' : 'Send my tip'}</Btn>
@@ -137,18 +172,22 @@ const PartyForm: React.FC<{ organiser: boolean; me: Me | null; edit?: MyEvent; c
 const FeedForm: React.FC<{ me: Me | null; contact: Contact; setContact: (c: Contact) => void; onForm: () => void; onDone: () => void }> = ({ me, contact, setContact, onForm, onDone }) => {
   const [url, setUrl] = useState('');
   const [where, setWhere] = useState<Where>(NOWHERE);
+  const [multi, setMulti] = useState(false);
   const [venue, setVenue] = useState('');
-  const [found, setFound] = useState<{ count: number; first: { title: string; local: string }[]; venue: string | null } | null>(null);
+  const [found, setFound] = useState<{ count: number; noPlace: number; first: { title: string; local: string; place: string }[]; venue: string | null } | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const result = useRef<HTMLDivElement>(null);
+  const tz = multi ? Intl.DateTimeFormat().resolvedOptions().timeZone : tzOf(where);
+  const reset = () => { setFound(null); setError(''); };
   const test = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!where.city) { setError(say(new ApiError('city'))); return; }
+    if (!multi && !where.city) { setError(say(new ApiError('city'))); return; }
     setBusy(true); setError(''); setFound(null);
     try {
-      const d = await api<NonNullable<typeof found>>('check_feed', { url, tz: tzOf(where) });
-      setFound(d); setVenue(v => v || (d.venue || '').split(',')[0]); track('feed_tested', { found: d.count });
+      const d = await api<NonNullable<typeof found>>('check_feed', { url, tz });
+      if (multi && d.noPlace === d.count) throw new ApiError('no_place');
+      setFound(d); setVenue(v => v || multi ? v : (d.venue || '').split(',')[0]); track('feed_tested', { found: d.count });
       requestAnimationFrame(() => result.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
     } catch (err) { setError(say(err)); track('feed_tested', { found: 0, problem: (err as ApiError).code }); }
     setBusy(false);
@@ -157,7 +196,7 @@ const FeedForm: React.FC<{ me: Me | null; contact: Contact; setContact: (c: Cont
     e.preventDefault();
     if (!me && !contact.contact_email.trim()) { setError(say(new ApiError('no_email'))); return; }
     setBusy(true); setError('');
-    try { await api('submit_feed', { url, ...where, venue, tz: tzOf(where), ...contact }); track('feed_submitted', {}); onDone(); } catch (err) { setError(say(err)); setBusy(false); }
+    try { await api('submit_feed', { url, ...(multi ? NOWHERE : where), multi, venue, tz, ...contact }); track('feed_submitted', {}); onDone(); } catch (err) { setError(say(err)); setBusy(false); }
   };
   return (
     <div className="space-y-4">
@@ -167,10 +206,15 @@ const FeedForm: React.FC<{ me: Me | null; contact: Contact; setContact: (c: Cont
           {['The agenda page on your own website, or a calendar link (iCal, Google Calendar)', 'Open to everyone, without signing in', 'Every party has a name and a full date, as text'].map(t => <li key={t} className="flex gap-2"><Check size={17} className="shrink-0 mt-0.5 text-ok" />{t}</li>)}
           {['Instagram, Facebook or Linktree', 'A flyer, photo or PDF'].map(t => <li key={t} className="flex gap-2 text-muted"><X size={17} className="shrink-0 mt-0.5 text-rouge-text" />{t}</li>)}
         </ul>
+        <p className="mt-3">No agenda online? <button type="button" className="min-h-[44px] font-semibold underline underline-offset-4" onClick={onForm}>Use the form</button> and add all your dates and cities at once.</p>
       </div>
       <form onSubmit={test} noValidate className="space-y-4">
         <Field label="Link to your agenda"><input type="url" inputMode="url" maxLength={500} placeholder="https://yourclub.com/agenda" className={field} value={url} onChange={e => { setUrl(e.target.value); setFound(null); setError(''); }} /></Field>
-        <CitySearch label="Where are your parties?" value={where} onChange={w => { setWhere(w); setFound(null); setError(''); }} />
+        <div role="group" aria-label="Where are your parties?">
+          <span className="block text-[14px] font-semibold mb-1">Where are your parties?</span>
+          <Segmented value={multi ? 'multi' : 'one'} onChange={v => { setMulti(v === 'multi'); reset(); }} options={[{ value: 'one', label: 'In one city' }, { value: 'multi', label: 'In different cities' }]} />
+        </div>
+        {multi ? <p className="text-[14px] text-muted">We read the city from your agenda, so every party needs a city or address there.</p> : <CitySearch value={where} onChange={w => { setWhere(w); reset(); }} />}
         {!found && error && <><Problem>{error}</Problem><Btn type="button" full onClick={onForm}>Use the form instead</Btn></>}
         {!found && <Btn variant="primary" full type="submit" disabled={busy || !url.trim()}>{busy ? 'Reading your agenda…' : 'Test my link'}</Btn>}
       </form>
@@ -178,8 +222,9 @@ const FeedForm: React.FC<{ me: Me | null; contact: Contact; setContact: (c: Cont
         <form onSubmit={send} noValidate className="space-y-4">
           <div ref={result} className="rounded-card bg-blush text-on-soft p-4" role="status">
             <p className="font-serif t-display text-[22px] mb-1">It works! {found.count} {found.count === 1 ? 'party' : 'parties'} found</p>
-            <ul className="text-[15px] space-y-0.5">{found.first.map((x, i) => <li key={i} className="flex gap-2"><span className="shrink-0 w-[92px]">{nice(x.local.slice(0, 10))}</span><span className="min-w-0 truncate">{x.title}</span></li>)}</ul>
+            <ul className="text-[15px] space-y-0.5">{found.first.map((x, i) => <li key={i} className="flex gap-2"><span className="shrink-0 w-[92px]">{nice(x.local.slice(0, 10))}</span><span className="min-w-0 truncate">{x.title}{multi && <span className="opacity-80"> · {x.place || 'no city'}</span>}</span></li>)}</ul>
             {found.count > found.first.length && <p className="text-[14px] mt-1">and {found.count - found.first.length} more</p>}
+            {multi && found.noPlace > 0 && <p className="text-[14px] mt-2 font-semibold">{found.noPlace} without a city. We can't add those.</p>}
           </div>
           <Field label="Name of your club or party" optional><input maxLength={120} className={field} value={venue} onChange={e => setVenue(e.target.value)} /></Field>
           <ContactFields v={contact} set={setContact} required me={me} />
@@ -249,7 +294,7 @@ const Account: React.FC<{ me: Me; reload: () => Promise<void>; onAdd: () => void
 };
 
 /* ---------- Stappen ---------- */
-const TITLE: Record<Step, string> = { who: 'Add a party, club or cruise', how: 'How do you want to add it?', form: 'Tell us about it', feed: 'Link your agenda', login: 'Sign in', account: 'Your agenda', done: 'Thank you 😈' };
+const TITLE: Record<Step, string> = { who: 'Add a party or place', how: 'How do you want to add it?', form: 'Tell us about it', feed: 'Link your agenda', login: 'Sign in', account: 'Your agenda', done: 'Thank you 😈' };
 
 const AddParty: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [step, setStep] = useState<Step>(() => (finishLogin() || session() ? 'account' : new URLSearchParams(location.search).get('add') === 'organiser' ? 'how' : 'who'));
@@ -281,13 +326,13 @@ const AddParty: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       <button type="button" onClick={back} className="flex items-center gap-1 h-11 -ml-1 pr-2 text-muted font-semibold hover:text-ink"><ChevronLeft size={18} strokeWidth={1.5} />{step === 'who' || step === 'account' || step === 'done' ? 'Agenda' : 'Back'}</button>
       <h1 ref={top} tabIndex={-1} className="font-serif text-[30px] leading-[1.15] t-display mb-4 !outline-none">{edit && step === 'form' ? 'Change your party' : step === 'form' && !organiser ? 'What do you recommend?' : TITLE[step]}</h1>
       {step === 'who' && <div className="space-y-3">
-        <Option title="I'm the organiser" text="Put your own party, club or cruise in the agenda. Free." onClick={() => { setOrganiser(true); go('how'); }} />
+        <Option title="I'm the organiser" text="Put your own party, club, spa or cruise in the agenda. Free." onClick={() => { setOrganiser(true); go('how'); }} />
         <Option title="I'm a fan" text="Tell us about a place or party we're missing." onClick={() => { setOrganiser(false); go('form'); }} />
         <p className="pt-2 text-[15px] text-muted">Already have an account? <button type="button" className="min-h-[44px] underline underline-offset-4 font-semibold text-ink" onClick={() => go('login')}>Sign in</button></p>
       </div>}
       {step === 'how' && <div className="space-y-3">
-        <Option icon={<PenLine size={24} strokeWidth={1.5} />} title="Fill in a form" text="One party at a time. Takes about a minute." onClick={() => go('form')} />
-        <Option icon={<CalendarClock size={24} strokeWidth={1.5} />} title="Link your agenda" text="Send your agenda link once. We add new parties every week." onClick={() => go('feed')} />
+        <Option icon={<PenLine size={24} strokeWidth={1.5} />} title="Fill in a form" text="One party, or a whole list of dates and cities. No website needed." onClick={() => go('form')} />
+        <Option icon={<CalendarClock size={24} strokeWidth={1.5} />} title="Link your agenda" text="Is your agenda online? Send the link once. We add new parties every week." onClick={() => go('feed')} />
         <Option icon={<UserRound size={24} strokeWidth={1.5} />} title="Make an account" text="Manage all your parties yourself and see the clicks." onClick={() => go('login')} />
       </div>}
       {step === 'form' && <PartyForm key={edit?.id ?? 'new'} organiser={organiser} me={me} edit={edit} contact={contact} setContact={setContact} onDone={live => finish(live ? 'live' : 'sent')} />}
