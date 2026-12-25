@@ -56,6 +56,7 @@ const App: React.FC = () => {
   // De agenda heeft een eigen adres, zodat je hem kunt delen en verversen
   useEffect(() => {
     const agenda = activeTab === 'agenda';
+    if (activeTab === 'play') loadQuestions(); // kaarten alvast klaarzetten; op de agenda zijn ze niet nodig
     if (agenda !== onAgendaPath()) history.replaceState(null, '', agenda ? AGENDA_PATH : '/');
     document.title = agenda ? 'Adult Party Lifestyle Agenda | Lick or Lie' : 'Lick or Lie · Truth or dare for grown-ups';
   }, [activeTab]);

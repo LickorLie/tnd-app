@@ -88,4 +88,3 @@ export function loadQuestions(): Promise<boolean> {
   }
   return loading;
 }
-loadQuestions();

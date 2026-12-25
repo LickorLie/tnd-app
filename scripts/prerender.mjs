@@ -2,7 +2,7 @@
 // De agenda- en clubpagina's komen live uit api/agenda.js, zodat ze zonder nieuwe build actueel blijven.
 // Haalt openbare data uit Supabase (zelfde anon-key als de app; RLS bepaalt wat zichtbaar is).
 // Faalt nooit de build: zonder data worden alleen de vaste pagina's gemaakt.
-import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { SITE, esc, slug, layout, rows as fetchRows, sitemap } from './site.mjs';
 
@@ -78,7 +78,9 @@ ${playCta('Start the game')}
   }));
 
   /* ---------- Startpagina: meta toevoegen aan de app ---------- */
-  const appHtml = readFileSync(join(DIST, 'index.html'), 'utf8').replace('</head>', `<!--seo-->
+  // Op het agenda-adres haalt de browser deze delen meteen op (zie appPage in site.mjs)
+  const preload = readdirSync(join(DIST, 'assets')).filter(f => /^(Agenda|PlaceChip)-.*\.js$/.test(f)).map(f => `<link rel="modulepreload" crossorigin href="/assets/${f}">`).join('');
+  const appHtml = readFileSync(join(DIST, 'index.html'), 'utf8').replace('</head>', `<!--agenda ${preload}--><!--seo-->
 <meta name="description" content="Lick or Lie is a free truth or dare game for grown-ups: for couples, friends and swingers. Sweet to Wet &amp; Wild, on one phone, no account. 18+.">
 <link rel="canonical" href="${SITE}/"><meta name="rating" content="adult">
 <meta property="og:type" content="website"><meta property="og:title" content="Lick or Lie · Truth or dare for grown-ups"><meta property="og:description" content="Free truth or dare for couples, friends and swingers. 18+."><meta property="og:url" content="${SITE}/">

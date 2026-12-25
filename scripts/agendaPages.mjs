@@ -155,8 +155,9 @@ export function writeAgendaPages({ events, places, write, layout, esc, slug }) {
       page(AGENDA, {
         relOther: '/party-agenda', app: true, title: t.agendaTitle, description: t.agendaDesc(events.length),
         body: `<div class="ag"><header class="ag-top"><div class="ag-wrap"><h1>Adult Party Lifestyle Agenda</h1>
-<p class="ag-lead">Swingers parties, clubs and kinky nights near you. ${events.length} upcoming parties, refreshed every Monday.</p></div></header>
-<div class="ag-wrap ag-cols"><section aria-label="Parties">${uniq(first.map(localDay)).map(d => {
+<p class="ag-lead">Swingers parties, clubs and kinky nights near you. ${events.length} upcoming parties, refreshed every Monday.</p><div class="ag-where"></div></div></header>
+<div class="ag-bar" aria-hidden="true"><div class="ag-wrap">${['All dates', 'This weekend', 'Pick a date', 'Saved'].map((l, i) => `<span class="ag-chip${i ? '' : ' on'}">${l}</span>`).join('')}<span class="ag-sep"></span>${Object.values(VIBES).map(l => `<span class="ag-chip">${l}</span>`).join('')}</div></div>
+<div class="ag-wrap ag-cols"><section aria-label="Parties"><div class="ag-sum"><span>${events.length} parties</span></div>${uniq(first.map(localDay)).map(d => {
   const list = first.filter(e => localDay(e) === d);
   return `<div class="ag-day"><div class="ag-date"><small>${day(list[0], { weekday: 'short' })}</small><b>${day(list[0], { day: 'numeric' })}</b><small>${day(list[0], { month: 'short' })}</small></div><div>${list.map(party).join('')}</div></div>`;
 }).join('') || `<p>${t.none}</p>`}</section>

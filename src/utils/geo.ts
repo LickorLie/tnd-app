@@ -87,23 +87,35 @@ export function countryName(code: string) {
   try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) || code; } catch { return code; }
 }
 
+/* Automatisch herkend land (alleen het land, niets opgeslagen); één keer ophalen */
+let geoCountry = '';
+let geoPending: Promise<string> | null = null;
+export function loadCountry(): Promise<string> {
+  geoPending ??= fetch('/api/geo')
+    .then(r => (r.ok ? r.json() : null))
+    .then(d => {
+      geoCountry = d?.country || '';
+      if (geoCountry) try { sessionStorage.setItem('lol_geo', geoCountry); } catch { /* ignore */ }
+      return geoCountry;
+    })
+    .catch(() => { geoPending = null; return ''; }); // lokaal of offline: geen land
+  return geoPending;
+}
+
 export type PlaceCtl = { reset: () => void; custom: boolean };
 
 /* place = huidige keuze; custom = speler heeft zelf iets gekozen (dan tonen we ✕/Reset);
    reset = terug naar het automatisch herkende land. */
 export function usePlace(): [Place, (p: Place) => void, PlaceCtl] {
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
-  const [place, setPlaceState] = useState<Place>(() => read() || { country: '', region: '' });
+  const [place, setPlaceState] = useState<Place>(() => read() || { country: geoCountry, region: '' });
   const [custom, setCustom] = useState<boolean>(() => !!read());
 
   useEffect(() => {
     // 'custom' = speler heeft zelf al iets gekozen (ook "Alle landen" = country: '').
     // Alleen zonder enige keuze vragen we het automatische land op.
     if (custom) return;
-    fetch('/api/geo')
-      .then(r => (r.ok ? r.json() : null))
-      .then(d => { if (d?.country) { try { sessionStorage.setItem('lol_geo', d.country); } catch { /* ignore */ } setPlaceState(p => (p.country ? p : { country: d.country, region: '' })); } })
-      .catch(() => { /* lokaal of offline: geen land */ });
+    loadCountry().then(country => { if (country) setPlaceState(p => (p.country ? p : { country, region: '' })); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [custom]);
 

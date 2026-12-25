@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import { watchDeviceTheme } from './utils/theme';
+import { loadCountry } from './utils/geo';
 import { loadEvents, onAgendaPath } from './utils/events';
 
 watchDeviceTheme();
@@ -24,5 +25,5 @@ const start = () => createRoot(document.getElementById('root')!).render(
 );
 
 // Op het agenda-adres staat de lijst er al: pas overnemen als de app hem ook kan tonen
-if (onAgendaPath()) Promise.race([Promise.all([import('./screens/Agenda'), loadEvents()]), new Promise(r => setTimeout(r, 4000))]).then(start, start);
+if (onAgendaPath()) Promise.race([Promise.all([import('./screens/Agenda'), loadEvents(), loadCountry()]), new Promise(r => setTimeout(r, 4000))]).then(start, start);
 else start();

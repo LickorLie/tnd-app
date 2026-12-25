@@ -5,7 +5,7 @@ import { track } from '../utils/analytics';
 import { dealFor, Deal } from '../utils/deals';
 import { Place, PlaceCtl, matchesPlace, itemDistance, formatTrip, countryName } from '../utils/geo';
 import { eventDay, eventTime, dayToDate, isCurrent } from '../utils/eventTime';
-import { EventRow, loadEvents } from '../utils/events';
+import { EventRow, eventsNow, loadEvents } from '../utils/events';
 import { Btn, Chip, Pill, Segmented } from '../components/ui';
 import PlaceChip from '../components/PlaceChip';
 
@@ -87,7 +87,7 @@ const Party: React.FC<{ e: EventRow; place: Place; saved: boolean; onSave: () =>
 type When = 'all' | 'weekend' | 'date' | 'saved';
 
 const Parties: React.FC<{ place: Place; onPlace: (p: Place) => void; ctl?: PlaceCtl; onView: (v: View, post?: string) => void }> = ({ place, onPlace, ctl, onView }) => {
-  const [allRows, setAllRows] = useState<EventRow[] | null>(null);
+  const [allRows, setAllRows] = useState<EventRow[] | null>(eventsNow);
   const [failed, setFailed] = useState(false);
   const load = () => { setFailed(false); loadEvents().then(r => { if (r) setAllRows(r); else setFailed(true); }); };
   useEffect(load, []);

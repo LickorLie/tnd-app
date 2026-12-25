@@ -52,6 +52,7 @@ export function appPage(shell, page) {
   return shell
     .replace(/<title>[\s\S]*?<\/title>/, '')
     .replace(/<!--seo-->[\s\S]*?<!--\/seo-->/, () => meta(page))
+    .replace(/<!--agenda ([\s\S]*?)-->/, '$1')
     .replace(/<!--start-->[\s\S]*?<!--\/start-->/, '')
     .replace(/(<div id="root"[^>]*>)<\/div>/, (_, open) => `${open}${page.body}</div>`);
 }

@@ -5,6 +5,10 @@ export type EventRow = { id: string; title: string; starts_at: string; city: str
 export const AGENDA_PATH = '/adult-party-lifestyle-agenda/';
 export const onAgendaPath = () => location.pathname.replace(/\/+$/, '') === AGENDA_PATH.slice(0, -1);
 
+let ready: EventRow[] | null = null;
+/* Al opgehaalde feesten, zodat de lijst meteen compleet verschijnt */
+export const eventsNow = () => ready;
+
 let pending: Promise<EventRow[] | null> | null = null;
 /* Feesten één keer ophalen en delen; null bij een fout, dan kan de speler het opnieuw proberen */
 export function loadEvents(): Promise<EventRow[] | null> {
@@ -13,7 +17,7 @@ export function loadEvents(): Promise<EventRow[] | null> {
       .eq('active', true).gte('starts_at', new Date(Date.now() - 26 * 36e5).toISOString()).order('starts_at').order('id')
   ).then(({ data, error }) => {
     if (error || !data) { console.warn('events', error); pending = null; return null; }
-    return data as EventRow[];
+    return (ready = data as EventRow[]);
   }).catch(e => { console.warn('events', e); pending = null; return null; });
   return pending;
 }
