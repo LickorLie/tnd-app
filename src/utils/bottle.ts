@@ -1,6 +1,9 @@
 import { Player } from '../types';
 
 // Spin the Bottle: dezelfde kaarten, thema's en levels, maar de fles bepaalt wie en met wie.
+export const BOTTLE_PATH = '/spin-the-bottle/';
+export const onBottlePath = () => location.pathname.replace(/\/+$/, '') === BOTTLE_PATH.slice(0, -1);
+
 export type GameMode = 'cards' | 'bottle';
 export type BottlePhase = 'spin' | 'spinning' | 'choose' | 'card';
 export type Twist = 'none' | 'both' | 'backfire' | 'group' | 'passon';

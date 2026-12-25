@@ -10,6 +10,9 @@ export interface Player {
   questionsAnswered: number;
   jokersLeft: number;
   passesLeft: number;
+  dares?: number; // gedaan, voor het eindscherm
+  truths?: number;
+  shots?: number;
 }
 
 export interface Question {

@@ -3,6 +3,8 @@ import { animate, motion, useMotionValue, useReducedMotion } from 'framer-motion
 import { Users, X } from 'lucide-react';
 import { GameLevel, Player } from '../types';
 import { BottlePhase, Twist, TWIST_TEXT, pickTarget } from '../utils/bottle';
+import Bottle from '../components/Bottle';
+import PlayersSheet, { PlayerActions } from '../components/PlayersSheet';
 import { Btn, LevelBar, Sheet, Wordmark } from '../components/ui';
 import { dur, ease } from '../utils/motion';
 
@@ -20,20 +22,10 @@ interface Props {
   onPassOn: (target: number) => void;
   onChoose: (type: 'truth' | 'dare') => void;
   onStop: () => void;
+  playerActions: PlayerActions;
 }
 
-const Bottle = () => (
-  <svg viewBox="0 0 60 200" className="h-full w-auto" aria-hidden="true">
-    <path d="M23 12h14v44c0 16 15 20 15 42v88a8 8 0 0 1-8 8H16a8 8 0 0 1-8-8V98c0-22 15-26 15-42z" fill="#7A0F2E" />
-    <path d="M43 78c4 7 4 12 4 20v84" fill="none" stroke="#F6EBDD" strokeOpacity=".35" strokeWidth="2.5" strokeLinecap="round" />
-    <rect x="21" y="4" width="18" height="16" rx="3" fill="#E9C46A" />
-    <rect x="8" y="112" width="44" height="46" fill="#F6EBDD" />
-    <text x="30" y="132" textAnchor="middle" fontSize="11" fontWeight="600" fontFamily="Fraunces, serif" fill="#2B1424">Lick <tspan fontStyle="italic" fill="#C43D5C">or</tspan></text>
-    <text x="30" y="147" textAnchor="middle" fontSize="11" fontWeight="600" fontFamily="Fraunces, serif" fill="#2B1424">Lie</text>
-  </svg>
-);
-
-const BottleScreen: React.FC<Props> = ({ players, spinner, target, phase, twist, level, loadError, loading, onSpin, onLanded, onPassOn, onChoose, onStop }) => {
+const BottleScreen: React.FC<Props> = ({ players, spinner, target, phase, twist, level, loadError, loading, onSpin, onLanded, onPassOn, onChoose, onStop, playerActions }) => {
   const reduce = useReducedMotion();
   const [sheet, setSheet] = useState<null | 'players' | 'stop'>(null);
   const step = 360 / players.length;
@@ -41,6 +33,10 @@ const BottleScreen: React.FC<Props> = ({ players, spinner, target, phase, twist,
   const [pointed, setPointed] = useState<number | null>(target);
   const running = useRef<{ stop: () => void } | null>(null);
   useEffect(() => () => running.current?.stop(), []);
+  // Komt er iemand bij of gaat er iemand weg, dan verschuiven de plekken: fles weer netjes richten
+  useEffect(() => { if (phase !== 'spinning') rotate.set((target ?? spinner) * step);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [players.length]);
 
   const spin = () => {
     if (phase !== 'spin') return;
@@ -80,7 +76,7 @@ const BottleScreen: React.FC<Props> = ({ players, spinner, target, phase, twist,
       <header className="flex items-center justify-between h-14 shrink-0">
         <Btn variant="ghost" aria-label="Stop game" onClick={() => setSheet('stop')}><X size={22} strokeWidth={1.5} /></Btn>
         <Wordmark className="text-[22px]" />
-        <Btn variant="ghost" aria-label="Players" onClick={() => setSheet('players')}><Users size={22} strokeWidth={1.5} /></Btn>
+        <Btn variant="ghost" aria-label="Players" disabled={phase === 'spinning'} onClick={() => setSheet('players')}><Users size={22} strokeWidth={1.5} /></Btn>
       </header>
       <LevelBar level={level} className="shrink-0" />
 
@@ -140,18 +136,7 @@ const BottleScreen: React.FC<Props> = ({ players, spinner, target, phase, twist,
 
       </div>
 
-      <Sheet open={sheet === 'players'} onClose={() => setSheet(null)} title="Players">
-        <ul className="divide-y divide-sand">
-          {players.map((p, i) => (
-            <li key={p.name} className="flex items-center gap-3 py-3">
-              <span className={`w-2 h-2 rounded-full shrink-0 ${i === spinner ? 'bg-rouge-display' : 'bg-transparent'}`} />
-              <span className="flex-1 min-w-0 font-medium break-words">{p.name}</span>
-              <span className="text-[13px] text-muted">Pass {p.passesLeft} · Joker {p.jokersLeft}</span>
-            </li>
-          ))}
-        </ul>
-        <Btn full className="mt-4" onClick={() => setSheet(null)}>Close</Btn>
-      </Sheet>
+      <PlayersSheet open={sheet === 'players'} onClose={() => setSheet(null)} players={players} turn={s.name} busy={t ? [s.name, t.name] : [s.name]} actions={playerActions} />
       <Sheet open={sheet === 'stop'} onClose={() => setSheet(null)} title="Stop game?">
         <p className="text-muted mb-4">The game ends and the levels start over. Your players stay saved.</p>
         <div className="flex gap-2">

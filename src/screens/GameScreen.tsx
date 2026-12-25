@@ -6,6 +6,7 @@ import { track } from '../utils/analytics';
 import { Deal, countCard, dealFor, propDealFor } from '../utils/deals';
 import { GameLevel, Player, Question } from '../types';
 import { getValidInteractionPartners } from '../utils/interactionRules';
+import PlayersSheet, { PlayerActions } from '../components/PlayersSheet';
 import { Btn, LevelBar, Sheet, Wordmark, LEVELS, LEVEL_VAR } from '../components/ui';
 import { isXmasActive } from '../utils/xmas';
 
@@ -27,14 +28,16 @@ interface Props {
   bottlePartner?: Player; // Spin the Bottle: de fles koos met wie
   bothAnswer?: boolean;
   note?: string;
+  onRefuse: () => void; // passes en joker op, en deze kaart echt niet willen
+  playerActions: PlayerActions;
 }
 
 const GameScreen: React.FC<Props> = ({
   type, question, players, currentPlayerIndex, level, countdown, timerStarted,
-  onStartTimer, onNext, onJoker, onPass, onStop, bottlePartner, bothAnswer, note,
+  onStartTimer, onNext, onJoker, onPass, onStop, bottlePartner, bothAnswer, note, onRefuse, playerActions,
 }) => {
   const current = players[currentPlayerIndex];
-  const [sheet, setSheet] = useState<null | 'players' | 'stop' | 'joker' | 'pass'>(null);
+  const [sheet, setSheet] = useState<null | 'players' | 'stop' | 'joker' | 'pass' | 'out'>(null);
 
   // Eén partner per kaart kiezen (verandert niet bij elke render)
   const partner = useMemo(() => {
@@ -45,7 +48,7 @@ const GameScreen: React.FC<Props> = ({
     const valid = pair.length ? pair : getValidInteractionPartners(current, players, question.forPartner);
     return valid.length ? valid[Math.floor(Math.random() * valid.length)] : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [question, currentPlayerIndex]);
+  }, [question, current.name]);
 
   const parts = useMemo(() => {
     const name = partner ? partner.name : 'a player of your choice';
@@ -68,7 +71,7 @@ const GameScreen: React.FC<Props> = ({
     });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [question, currentPlayerIndex]);
+  }, [question, current.name]);
   useEffect(() => { if (sheet === 'stop' && !stopPick) dealFor('game').then(setStopPick); }, [sheet, stopPick]);
 
   const isXmasCard = isXmasActive() && question.seasonalTag === 'xmas';
@@ -76,6 +79,8 @@ const GameScreen: React.FC<Props> = ({
   const isDare = type === 'dare';
   // timer 1 in de database betekent: geen timer
   const hasTimer = isDare && total > 1;
+  const waiting = hasTimer && (!timerStarted || countdown > 0);
+  const outOfOptions = current.passesLeft === 0 && current.jokersLeft === 0;
   const longText = question.text.length > 140;
   const reduce = useReducedMotion();
   const glows = document.documentElement.dataset.theme !== 'silk';
@@ -94,7 +99,7 @@ const GameScreen: React.FC<Props> = ({
       {/* Spelkaart: vult de beschikbare ruimte */}
       <AnimatePresence mode="wait">
         <motion.article
-          key={question.text + currentPlayerIndex}
+          key={question.text + current.name}
           initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16, filter: 'blur(6px)' }}
           animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: 'blur(0px)' }}
           exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8, transition: { duration: dur.exit } }}
@@ -116,7 +121,7 @@ const GameScreen: React.FC<Props> = ({
               <span className="font-serif t-display text-[28px] leading-none px-4 py-1 rounded-full bg-blush text-on-soft">Truth 🤭</span>
             )}
             {hasTimer && timerStarted && (
-              <span className="font-serif t-display text-[30px] leading-none tnum text-rouge-display">{Math.floor(countdown / 60)}:{String(countdown % 60).padStart(2, '0')}</span>
+              <span className="font-serif t-display text-[30px] leading-none tnum text-rouge-display">{countdown > 0 ? `${Math.floor(countdown / 60)}:${String(countdown % 60).padStart(2, '0')}` : "Time's up"}</span>
             )}
           </motion.div>
           {isXmasCard && (
@@ -158,34 +163,20 @@ const GameScreen: React.FC<Props> = ({
       <p className="shrink-0 text-[12px] font-bold tracking-[0.12em] uppercase text-muted mt-3 mb-2">
         {bothAnswer && bottlePartner ? `${current.name} & ${bottlePartner.name}, you both answer` : `${current.name}, your turn 🫣`}
       </p>
-      <motion.div className="game-actions shrink-0 flex gap-2 pb-2" key={"a" + question.text + currentPlayerIndex} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={step(0.16)}>
-        <Btn className="flex-1" disabled={current.passesLeft === 0} onClick={() => setSheet('pass')}>
+      <motion.div className="game-actions shrink-0 flex gap-2 pb-2" key={"a" + question.text + current.name} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={step(0.16)}>
+        <Btn className="flex-1" disabled={current.passesLeft === 0 && !outOfOptions} onClick={() => setSheet(outOfOptions ? 'out' : 'pass')}>
           <SkipForward size={18} strokeWidth={1.5} /> Pass <span className="text-muted font-medium">{current.passesLeft}</span>
         </Btn>
         <Btn className="flex-1" disabled={current.jokersLeft === 0} onClick={() => setSheet('joker')}>
           <Shield size={18} strokeWidth={1.5} /> Joker <span className="text-muted font-medium">{current.jokersLeft}</span>
         </Btn>
-        <Btn variant="primary" className="flex-[1.4]" onClick={onNext} disabled={hasTimer && !timerStarted} aria-label={hasTimer && !timerStarted ? "Start the timer first" : undefined}>
-          {hasTimer && timerStarted ? 'Done ✓' : 'Next ›'}
+        <Btn variant="primary" className="flex-[1.4]" onClick={onNext} disabled={waiting} aria-label={hasTimer && !timerStarted ? 'Start the timer first' : undefined}>
+          {hasTimer && timerStarted && countdown > 0 ? <span className="tnum">Done in {countdown}</span> : isDare ? 'Done ✓' : 'Next ›'}
         </Btn>
       </motion.div>
 
       {/* Panelen */}
-      <Sheet open={sheet === 'players'} onClose={() => setSheet(null)} title="Players">
-        <ul className="divide-y divide-sand">
-          {players.map((p, i) => (
-            <li key={p.name} className="flex items-center gap-3 py-3">
-              <span className={`w-2 h-2 rounded-full ${i === currentPlayerIndex ? 'bg-rouge-display' : 'bg-transparent'}`} />
-              <div className="flex-1">
-                <div className="font-medium">{p.name}</div>
-                <div className="text-[13px] text-muted">{p.gender === 'male' ? 'Man' : 'Woman'} · {p.orientation === 'bisexual' ? 'Bi' : 'Straight'}</div>
-              </div>
-              <span className="text-[13px] text-muted">Pass {p.passesLeft} · Joker {p.jokersLeft}</span>
-            </li>
-          ))}
-        </ul>
-        <Btn full className="mt-4" onClick={() => setSheet(null)}>Close</Btn>
-      </Sheet>
+      <PlayersSheet open={sheet === 'players'} onClose={() => setSheet(null)} players={players} turn={current.name} busy={[current.name, partner?.name ?? '', bottlePartner?.name ?? '']} actions={playerActions} />
 
       <Sheet open={sheet === 'stop'} onClose={() => setSheet(null)} title="Stop game?">
         <p className="text-muted mb-4">The game ends and the levels start over. Your players stay saved.</p>
@@ -214,6 +205,15 @@ const GameScreen: React.FC<Props> = ({
           <Btn className="flex-1" onClick={() => setSheet(null)}>Cancel</Btn>
           <Btn variant="primary" className="flex-1" onClick={() => { setSheet(null); onPass(); }}>Use pass</Btn>
         </div>
+      </Sheet>
+
+      {/* Bewust klein gehouden: nee zeggen kan altijd, maar het is geen gratis uitweg */}
+      <Sheet open={sheet === 'out'} onClose={() => setSheet(null)} title="Nothing left to hide behind 😏">
+        <p className="text-muted mb-4">Your passes and joker are gone, so this one is yours.</p>
+        <Btn variant="primary" full onClick={() => setSheet(null)}>Back to the card</Btn>
+        <button onClick={() => { setSheet(null); onRefuse(); }} className="block w-full min-h-[44px] mt-2 px-2 text-[13px] text-muted underline underline-offset-4 hover:text-ink">
+          {isDare ? 'Really not for me: take a shot and answer a truth instead' : 'Really not for me: take a shot and skip it'}
+        </button>
       </Sheet>
 
       <Sheet open={sheet === 'joker'} onClose={() => setSheet(null)} title="Use your joker?">

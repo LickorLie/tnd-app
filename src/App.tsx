@@ -8,10 +8,11 @@ import { Btn, Sheet, LEVEL_EMOJI, LEVELS, LEVEL_VAR } from './components/ui';
 import { dur, ease } from './utils/motion';
 import { EditionPicker, PlayerSetup } from './screens/PlayScreens';
 import GameScreen from './screens/GameScreen';
+import EndScreen, { Ended } from './screens/EndScreen';
 import BottleScreen from './screens/BottleScreen';
-import { BottlePhase, GameMode, Twist, pickTwist } from './utils/bottle';
+import { BOTTLE_PATH, BottlePhase, GameMode, Twist, onBottlePath, pickTwist } from './utils/bottle';
 import { GameLevel, GameTheme, Player, Question } from './types';
-import { selectCard, selectBottleCard, resetSeenQuestions, getSeenQuestions, setSeenQuestions } from './utils/questionSelector';
+import { selectQuestion, selectCard, selectBottleCard, resetSeenQuestions, getSeenQuestions, setSeenQuestions } from './utils/questionSelector';
 import { loadGame, saveGame, clearGame } from './utils/gameSession';
 import CookieBanner from './components/CookieBanner';
 import SnowOverlay from './components/SnowOverlay';
@@ -55,19 +56,11 @@ const App: React.FC = () => {
   });
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState<number>(restored?.currentPlayerIndex ?? 0);
   const [activeTab, setActiveTab] = useState<Tab>(() => (onAgendaPath() ? 'agenda' : 'play'));
-  // De agenda heeft een eigen adres, zodat je hem kunt delen en verversen
-  useEffect(() => {
-    const agenda = activeTab === 'agenda';
-    if (activeTab === 'play') loadQuestions(); // kaarten alvast klaarzetten; op de agenda zijn ze niet nodig
-    if (agenda !== onAgendaPath()) history.replaceState(null, '', agenda ? AGENDA_PATH : '/');
-    document.title = agenda ? 'Adult Party Lifestyle Agenda | Lick or Lie' : 'Lick or Lie · Truth or dare for grown-ups';
-  }, [activeTab]);
   const [place, setPlace, placeCtl] = usePlace();
   const [newDeals, markDealsSeen] = useNewDeals();
   const [levelToast, setLevelToast] = useState<GameLevel | null>(null);
   const [pendingLevel, setPendingLevel] = useState<GameLevel | null>(null);
   const [bonusActorIndex, setBonusActorIndex] = useState<number>(0);
-  const [showHeadsUp, setShowHeadsUp] = useState<boolean>(() => { try { return localStorage.getItem('headsup_seen') !== '1'; } catch { return true; } });
   const [gameLevel, setGameLevel] = useState<GameLevel>(restored?.gameLevel ?? 'Sweet');
   const [gameTheme, setGameTheme] = useState<GameTheme>(restored?.gameTheme ?? 'friends');
   const [gameStartTime, setGameStartTime] = useState<number | null>(restored?.gameStartTime ?? null);
@@ -82,14 +75,24 @@ const App: React.FC = () => {
   const [timerStarted, setTimerStarted] = useState<boolean>(false);
 
   // Spin the Bottle: de draaier, wie de fles aanwees, en bij een kaart de medespeler
-  const [mode, setMode] = useState<GameMode>(restored?.mode ?? 'cards');
+  const [mode, setMode] = useState<GameMode>(restored?.isGameActive ? restored.mode ?? 'cards' : onBottlePath() ? 'bottle' : 'cards');
   const [phase, setPhase] = useState<BottlePhase>(restored?.phase === 'spinning' ? 'spin' : restored?.phase ?? 'spin');
   const [spinner, setSpinner] = useState<number>(restored?.spinner ?? 0);
   const [target, setTarget] = useState<number | null>(restored?.target ?? null);
   const [other, setOther] = useState<number | null>(restored?.other ?? null);
   const [twist, setTwist] = useState<Twist>(restored?.twist ?? 'none');
   const [switched, setSwitched] = useState<boolean>(false);
+  const [ended, setEnded] = useState<Ended | null>(null);
   const bottle = mode === 'bottle';
+
+  // Agenda en Spin the Bottle hebben een eigen adres, zodat je ze kunt delen en verversen
+  useEffect(() => {
+    const agenda = activeTab === 'agenda';
+    if (activeTab === 'play') loadQuestions(); // kaarten alvast klaarzetten; op de agenda zijn ze niet nodig
+    const path = agenda ? AGENDA_PATH : bottle ? BOTTLE_PATH : '/';
+    if (location.pathname.replace(/\/+$/, '') !== path.replace(/\/+$/, '')) history.replaceState(null, '', path + location.search);
+    document.title = agenda ? 'Adult Party Lifestyle Agenda | Lick or Lie' : bottle ? 'Spin the Bottle for adults | Lick or Lie' : 'Lick or Lie · Truth or dare for grown-ups';
+  }, [activeTab, bottle]);
 
   // Lopend spel bewaren tegen per ongeluk verversen (zie utils/gameSession.ts)
   useEffect(() => {
@@ -149,13 +152,23 @@ const App: React.FC = () => {
     // Pauzeert tijdens een level-up bonus-ronde/ad: anders loopt de countdown
     // onzichtbaar door en is de speler alweer bij een nieuwe vraag zodra de ad stopt.
     if (!isGameActive || !currentQuestion || !timerStarted || gameType !== 'dare' || pendingLevel) return;
-    const timer = setTimeout(() => {
-      if (countdown <= 1) moveToNextPlayer();
-      else setCountdown(countdown - 1);
-    }, 1000);
-    return () => clearTimeout(timer);
+    if (countdown <= 0) return;
+    // Op de klok in plaats van tellen: gaat het scherm even uit, dan klopt de tijd nog steeds
+    const endsAt = Date.now() + countdown * 1000;
+    let lock: { release: () => Promise<void> } | undefined;
+    let over = false;
+    const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } };
+    nav.wakeLock?.request('screen').then(l => { if (over) l.release(); else lock = l; }).catch(() => { /* mag van het toestel niet */ });
+    const stop = () => { over = true; clearInterval(timer); lock?.release().catch(() => { /* al weg */ }); lock = undefined; };
+    const timer = setInterval(() => {
+      const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+      setCountdown(left);
+      // De kaart blijft staan; de speler tikt zelf op Done
+      if (left === 0) { stop(); try { navigator.vibrate?.([60, 60, 60]); } catch { /* niet ondersteund */ } }
+    }, 250);
+    return stop;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isGameActive, currentQuestion, timerStarted, gameType, countdown, pendingLevel]);
+  }, [isGameActive, currentQuestion, timerStarted, gameType, pendingLevel]);
 
   // Spelers onthouden op dit apparaat (alleen naam, geslacht, geaardheid)
   useEffect(() => {
@@ -218,9 +231,10 @@ const App: React.FC = () => {
 
   const addPlayer = (player: Omit<Player, 'questionsAnswered' | 'jokersLeft' | 'passesLeft'>) => {
     if (player.name && !players.some(p => p.name === player.name)) {
+      // Later binnen: begint gelijk met de rest, zodat de levels gewoon doorlopen
       setPlayers([...players, { 
         ...player, 
-        questionsAnswered: 0,
+        questionsAnswered: isGameActive ? Math.min(...players.map(p => p.questionsAnswered)) : 0,
         jokersLeft: 1,
         passesLeft: 2
       }]);
@@ -231,15 +245,20 @@ const App: React.FC = () => {
     const newPlayers = [...players];
     newPlayers[index] = { 
       ...updatedPlayer, 
-      questionsAnswered: players[index].questionsAnswered,
-      jokersLeft: players[index].jokersLeft,
-      passesLeft: players[index].passesLeft
+      ...(({ questionsAnswered, jokersLeft, passesLeft, dares, truths, shots }) => ({ questionsAnswered, jokersLeft, passesLeft, dares, truths, shots }))(players[index])
     };
     setPlayers(newPlayers);
   };
 
   const removePlayer = (index: number) => {
+    if (isGameActive && players.length <= 2) return;
     setPlayers(players.filter((_, i) => i !== index));
+    // Plekken schuiven op: wie bezig is moet dezelfde persoon blijven
+    const shift = (i: number) => (i > index ? i - 1 : i);
+    setCurrentPlayerIndex(shift);
+    setSpinner(shift);
+    setTarget(t => (t === null ? null : shift(t)));
+    setOther(o => (o === null ? null : shift(o)));
   };
 
   const startGame = () => {
@@ -248,6 +267,8 @@ const App: React.FC = () => {
     }
   };
 
+  const playerActions = { onAdd: addPlayer, onUpdate: updatePlayer, onRemove: removePlayer };
+
   const handleStartGameAfterRules = async () => {
     // Trage of weggevallen verbinding: eerst zeker weten dat de kaarten er zijn
     setStarting(true); setStartError(false);
@@ -255,6 +276,7 @@ const App: React.FC = () => {
     setStarting(false);
     if (!ready) { setStartError(true); return; }
     setShowRules(false);
+    setEnded(null);
     setIsGameActive(true);
     setGameStartTime(Date.now());
     track('game_start', { theme: gameTheme, players: players.length, mode });
@@ -263,6 +285,7 @@ const App: React.FC = () => {
   };
 
   const stopGame = () => {
+    if (players.some(p => p.questionsAnswered > 0)) setEnded({ players, level: gameLevel, minutes: gameStartTime ? Math.round((Date.now() - gameStartTime) / 60000) : 0 });
     resetSeenQuestions();
     clearGame();
     if (gameStartTime) {
@@ -292,7 +315,10 @@ const App: React.FC = () => {
         ...player, 
         questionsAnswered: 0,
         jokersLeft: 1,
-        passesLeft: 2
+        passesLeft: 2,
+        dares: 0,
+        truths: 0,
+        shots: 0
       }))
     );
   };
@@ -300,7 +326,12 @@ const App: React.FC = () => {
   const patchCurrent = (patch: (p: Player) => Partial<Player>) =>
     setPlayers(prev => prev.map((p, i) => (i === currentPlayerIndex ? { ...p, ...patch(p) } : p)));
 
-  const moveToNextPlayer = () => {
+  const moveToNextPlayer = (done = true) => {
+    if (done) {
+      const did = (p: Player) => (gameType === 'dare' ? { dares: (p.dares ?? 0) + 1 } : { truths: (p.truths ?? 0) + 1 });
+      const both = bottle && twist === 'both';
+      setPlayers(prev => prev.map((p, i) => (i === currentPlayerIndex || (both && i === other) ? { ...p, ...did(p) } : p)));
+    }
     if (bottle) {
       // Wie net aan de beurt was, draait de volgende keer
       patchCurrent(p => ({ questionsAnswered: p.questionsAnswered + 1 }));
@@ -315,7 +346,7 @@ const App: React.FC = () => {
       return;
     }
     // Net ververst en de kaarten zijn er nog niet: eerst laden, dan pas verder
-    if (!questions) { loadQuestions().then(ok => { if (ok) moveToNextPlayer(); }); return; }
+    if (!questions) { loadQuestions().then(ok => { if (ok) moveToNextPlayer(false); }); return; }
     patchCurrent(p => ({ questionsAnswered: p.questionsAnswered + 1 }));
     
     const nextIndex = (currentPlayerIndex + 1) % players.length;
@@ -328,13 +359,30 @@ const App: React.FC = () => {
   const handleUseJoker = () => {
     patchCurrent(p => ({ jokersLeft: Math.max(0, p.jokersLeft - 1) }));
     track('joker_used', { level: gameLevel });
-    moveToNextPlayer();
+    moveToNextPlayer(false);
   };
 
   const handleUsePass = () => {
-    patchCurrent(p => ({ passesLeft: Math.max(0, p.passesLeft - 1) }));
+    patchCurrent(p => ({ passesLeft: Math.max(0, p.passesLeft - 1), shots: (p.shots ?? 0) + 1 }));
     track('pass_used', { level: gameLevel });
-    moveToNextPlayer();
+    moveToNextPlayer(false);
+  };
+
+  // Passes en joker op en toch echt niet: nee is nee, maar je beurt gaat door met een truth
+  const handleRefuse = async () => {
+    track('card_refused', { level: gameLevel, type: gameType ?? '' });
+    patchCurrent(p => ({ shots: (p.shots ?? 0) + 1 }));
+    if (gameType === 'dare' && await loadQuestions()) {
+      const truth = selectQuestion(players[currentPlayerIndex], players, gameTheme, gameLevel, 'truth');
+      if (truth) {
+        setSwitched(false);
+        setTimerStarted(false);
+        setGameType('truth');
+        setCurrentQuestion(truth);
+        return;
+      }
+    }
+    moveToNextPlayer(false);
   };
 
   // De agenda is openbare informatie (ook voor Google); het spel en de rest vragen eerst je leeftijd
@@ -362,7 +410,7 @@ const App: React.FC = () => {
   const inGame = isGameActive && (bottle || (!!gameType && !!currentQuestion));
 
   const share = async () => {
-    const shareData = { title: 'Lick or Lie', text: 'Truth or dare, for grown-ups 😈', url: 'https://lickorlie.com' };
+    const shareData = { title: 'Lick or Lie', text: bottle ? 'Spin the bottle, for grown-ups 😈' : 'Truth or dare, for grown-ups 😈', url: `https://www.lickorlie.com${bottle ? BOTTLE_PATH : '/'}` };
     try {
       if (navigator.share) { await navigator.share(shareData); track('share', { platform: 'native' }); }
       else setShowShareMenu(true);
@@ -390,6 +438,7 @@ const App: React.FC = () => {
             setTwist('none');
           }}
           onChoose={bottleChoose}
+          playerActions={playerActions}
           onStop={stopGame}
         />
       );
@@ -405,15 +454,20 @@ const App: React.FC = () => {
           countdown={countdown}
           timerStarted={timerStarted}
           onStartTimer={() => setTimerStarted(true)}
-          onNext={moveToNextPlayer}
+          onNext={() => moveToNextPlayer()}
           onJoker={handleUseJoker}
           onPass={handleUsePass}
+          onRefuse={handleRefuse}
+          playerActions={playerActions}
           onStop={stopGame}
           bottlePartner={bottle && other !== null ? players[other] : undefined}
           bothAnswer={bottle && twist === 'both'}
           note={bottle && switched ? (gameType === 'truth' ? 'No new dares left for you in this level, so here is a truth.' : 'No new truths left in this level, so here is a dare.') : undefined}
         />
       );
+    }
+    if (ended) {
+      return <EndScreen ended={ended} starting={starting} error={startError} onAgain={handleStartGameAfterRules} onShare={share} onChange={() => { setEnded(null); setShowThemeSelection(true); }} />;
     }
     if (showThemeSelection) {
       return (
@@ -432,9 +486,7 @@ const App: React.FC = () => {
     return (
       <PlayerSetup
         players={players}
-        onAdd={addPlayer}
-        onUpdate={updatePlayer}
-        onRemove={removePlayer}
+        actions={playerActions}
         onRemoveAll={() => setPlayers([])}
         onBack={() => setShowThemeSelection(true)}
         onStart={startGame}
@@ -462,24 +514,23 @@ const App: React.FC = () => {
 
       {/* Spelregels vlak voor de start */}
       <Sheet open={showRules} onClose={() => setShowRules(false)} title="Before you start 😈">
-        <ul className="space-y-2.5 text-[15px] mb-5">
-          {bottle && <li><b>The bottle 🍾</b> <span className="text-muted">Spin it. Whoever it points at picks truth or dare, and any partner card is with the person who spun. Then they spin.</span></li>}
-          {bottle && <li><b>Twists</b> <span className="text-muted">Sometimes the bottle changes the rules. You will see.</span></li>}
-          <li><b>Truth 🤭</b> <span className="text-muted">Answer honestly.</span></li>
-          <li><b>Dare 😈</b> <span className="text-muted">Go all in, or use a pass or joker.</span></li>
-          <li><b>1 joker</b> <span className="text-muted">per player, free to use, no consequence.</span></li>
-          <li><b>2 passes</b> <span className="text-muted">per player — but a pass always costs a shot 🥃 or something else mind-expanding.</span></li>
-          <li><b>Levels</b> <span className="text-muted">Sweet 🍒 → Hot 🌶️ → Sexy 🍑 → Spicy 🥵 → Wet &amp; Wild 💦</span></li>
-          <li><b>Consent</b> <span className="text-muted">Agree on a safeword. Anyone can stop at any time.</span></li>
+        <ul className="space-y-2.5 text-[15px] mb-3">
+          <li>{bottle ? 'Spin. Whoever it points at picks truth or dare, then spins next 🍾' : 'Take turns. Every card is a truth or a dare 🃏'}</li>
+          <li>Don't want to? A joker is free, a pass costs a shot 🥃</li>
+          <li>It gets hotter as you play. Agree on a safeword: anyone can stop at any time.</li>
         </ul>
+        <details className="mb-5 text-[15px]">
+          <summary className="cursor-pointer min-h-[44px] flex items-center text-muted underline underline-offset-4">All rules</summary>
+          <ul className="space-y-2 text-muted">
+            <li><b className="text-ink">Per player</b> 1 joker and 2 passes. A shot can also be something else mind-expanding.</li>
+            <li><b className="text-ink">Timer</b> Some dares have one. You are done when it is.</li>
+            {bottle && <li><b className="text-ink">Together</b> A partner dare is with the person who spun, when that fits both of you.</li>}
+            {bottle && <li><b className="text-ink">Twists</b> Sometimes the bottle changes the rules. You will see.</li>}
+            <li><b className="text-ink">Levels</b> Sweet 🍒 → Hot 🌶️ → Sexy 🍑 → Spicy 🥵 → Wet &amp; Wild 💦</li>
+          </ul>
+        </details>
         {startError && <p className="text-[13px] text-rouge-text mb-2">Couldn't load the cards. Check your connection and try again.</p>}
         <Btn variant="primary" full disabled={starting} onClick={handleStartGameAfterRules}>{starting ? 'Shuffling the cards…' : "Let's play"}</Btn>
-      </Sheet>
-
-      {/* Eenmalige uitleg over geslacht/geaardheid */}
-      <Sheet open={showHeadsUp && activeTab === 'play' && !showThemeSelection && !inGame} onClose={() => { setShowHeadsUp(false); try { localStorage.setItem('headsup_seen', '1'); } catch { /* ignore */ } }} title="Quick heads-up 🫣">
-        <p className="text-muted mb-4">To match dares correctly, the game uses man or woman, and straight or bi. Full inclusivity isn't possible yet, but we're working on it.</p>
-        <Btn full onClick={() => { setShowHeadsUp(false); try { localStorage.setItem('headsup_seen', '1'); } catch { /* ignore */ } }}>Got it</Btn>
       </Sheet>
 
       {/* Level up-melding */}
@@ -501,8 +552,8 @@ const App: React.FC = () => {
         isOpen={showShareMenu}
         onClose={() => setShowShareMenu(false)}
         onShare={async (platform) => {
-          const shareText = 'Truth or dare, for grown-ups 😈';
-          const shareUrl = 'https://lickorlie.com';
+          const shareText = bottle ? 'Spin the bottle, for grown-ups 😈' : 'Truth or dare, for grown-ups 😈';
+          const shareUrl = `https://www.lickorlie.com${bottle ? BOTTLE_PATH : '/'}`;
           track('share', { platform });
           if (platform === 'whatsapp') window.open(`https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`, '_blank');
           else if (platform === 'sms') window.open(`sms:?body=${encodeURIComponent(`${shareText} ${shareUrl}`)}`, '_blank');

@@ -4,7 +4,7 @@
 // Faalt nooit de build: zonder data worden alleen de vaste pagina's gemaakt.
 import { mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { SITE, esc, slug, layout, rows as fetchRows, sitemap } from './site.mjs';
+import { SITE, esc, slug, layout, appPage, rows as fetchRows, sitemap } from './site.mjs';
 
 const DIST = 'dist';
 const rows = (table, query) => fetchRows(table, query).catch(e => { console.warn('[prerender]', e.message); return []; });
@@ -89,6 +89,14 @@ ${playCta('Start the game')}
 <!--start--><noscript><h1>Lick or Lie · Truth or dare for grown-ups</h1><p>Free truth or dare for <a href="/truth-or-dare-for-couples/">couples</a>, <a href="/truth-or-dare-for-friends/">friends</a> and <a href="/truth-or-dare-for-swingers/">swingers</a>. See the <a href="/adult-party-lifestyle-agenda/">party agenda</a> or the <a href="/nl/party-agenda/" hreflang="nl">Nederlandse agenda</a>.</p></noscript><!--/start-->`);
   writeFileSync(join(DIST, 'index.html'), appHtml);
   pages.unshift('/');
+
+  /* ---------- Spin the Bottle: de app op een eigen adres, met tekst voor zoekmachines ---------- */
+  write('/spin-the-bottle', appPage(appHtml.replace(/<!--agenda [\s\S]*?-->/, ''), {
+    path: '/spin-the-bottle', title: 'Spin the Bottle for Adults · Free online game | Lick or Lie',
+    description: 'Free online spin the bottle for adults. The bottle picks who and with whom, the cards pick what. From Sweet to Wet & Wild, on one phone, no account. 18+.',
+    body: `<div style="max-width:640px;margin:0 auto;padding:24px 20px"><h1>Spin the bottle, for grown-ups</h1><p>Add everyone's name and spin. The bottle picks who gets the next truth or dare, and with whom. It starts Sweet and works its way up to Wet &amp; Wild.</p><p>For <a href="/truth-or-dare-for-couples/">couples</a>, <a href="/truth-or-dare-for-friends/">friends</a> and <a href="/truth-or-dare-for-swingers/">swingers</a>. Free, on one phone, no account. 18+.</p></div>`,
+    jsonld: [{ '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Spin the Bottle by Lick or Lie', url: `${SITE}/spin-the-bottle/`, applicationCategory: 'GameApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' } }],
+  }));
 
   /* ---------- Sitemap + robots ---------- */
   // sitemap.xml verwijst naar de vaste pagina's en naar de live agendapagina's (api/agenda.js).

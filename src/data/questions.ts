@@ -1,5 +1,6 @@
 import { GameTheme, GameLevel, Question, GenderTarget } from '../types';
 import { supabase } from '../utils/supabase'
+import { dareSeconds } from '../utils/timer';
 
 type QuestionType = 'truth' | 'dare';
 
@@ -61,7 +62,7 @@ function toQuestions(rows: Row[]): Questions {
       text: item.question,
       requiresPartner,
       type: requiresPartner ? 'partner' : 'solo',
-      timer: item.timer || 30,
+      timer: type === 'dare' ? dareSeconds(item.question, item.timer) : 1,
       forPlayer: normalizeGender(item.voor_speler),
       forPartner: normalizeGender(item.voor_partner),
       seasonalTag: item.seasonal_tag || undefined,
