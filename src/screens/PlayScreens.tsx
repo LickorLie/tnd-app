@@ -17,22 +17,23 @@ const EDITIONS: { id: GameTheme; name: string; emoji: string; sub: string }[] = 
 
 export const EditionPicker: React.FC<{ onPick: (t: GameTheme) => void; onShare: () => void; mode: GameMode; onMode: (m: GameMode) => void }> = ({ onPick, onShare, mode, onMode }) => (
   <div className="h-full overflow-y-auto bg-sheen bg-no-repeat">
-    <div className="mx-auto w-full max-w-xl px-5 sm:px-6 pt-4 pb-6 flex flex-col min-h-full">
-      <div className="flex justify-between items-center text-muted text-sm">
-        <span className="font-semibold text-sm">18+</span>
-        <Btn variant="ghost" aria-label="Share" onClick={onShare}><Share2 size={20} strokeWidth={1.5} /></Btn>
-      </div>
-      <div className="home-title mt-[3vh] mb-6">
-        <h1 className="font-serif font-medium text-[48px] sm:text-[60px] leading-none relative">
-          {isXmasActive() && <span aria-hidden="true" className="absolute -top-3 -left-2 text-[0.4em] -rotate-[20deg]">🎅</span>}
-          Lick <i className="wm-or text-rouge-display">or</i><br className="home-break" /> Lie
+    <div className="home mx-auto w-full max-w-xl px-5 sm:px-6 flex flex-col min-h-full">
+      {/* Titel op één regel tussen 18+ en delen, zodat de hele startpagina op één scherm past */}
+      <div className="home-title grid grid-cols-[44px_1fr_44px] items-center text-center">
+        <span className="font-semibold text-sm text-muted text-left">18+</span>
+        <h1 className="font-serif font-medium leading-none whitespace-nowrap justify-self-center relative">
+          {isXmasActive() && <span aria-hidden="true" className="absolute -top-2 -left-3 text-[0.4em] -rotate-[20deg]">🎅</span>}
+          Lick <i className="wm-or text-rouge-display">or</i> Lie
         </h1>
-        <p className="text-muted mt-3 text-[15px]">
+        <Btn variant="ghost" aria-label="Share" onClick={onShare} className="text-muted"><Share2 size={20} strokeWidth={1.5} /></Btn>
+        <p className="col-span-3 text-muted text-[15px] leading-snug">
           {mode === 'bottle' ? 'Spin the bottle, for grown-ups.' : isXmasActive() ? 'Truth or dare, Christmas edition 🎄' : 'Truth or dare, for grown-ups.'}
         </p>
       </div>
-      <h2 id="pick-game" className="font-semibold text-[15px] mb-2.5">1. Pick your game</h2>
-      <div className="grid grid-cols-2 gap-3 mb-6" role="group" aria-labelledby="pick-game">
+      <div className="home-steps">
+      <section>
+      <h2 id="pick-game" className="home-h2 font-semibold text-[15px]">1. Pick your game</h2>
+      <div className="grid grid-cols-2 gap-3" role="group" aria-labelledby="pick-game">
         {([['cards', 'Truth or dare', 'Draw a card in turns'], ['bottle', 'Spin the bottle', 'The bottle picks who']] as const).map(([id, label, sub]) => (
           <button key={id} type="button" aria-pressed={mode === id} onClick={() => onMode(id)} className={`game-tile ${mode === id ? 'is-on' : ''}`}>
             <span className={`game-tile-art ${id === 'bottle' ? 'is-table' : ''}`} aria-hidden="true">
@@ -43,18 +44,22 @@ export const EditionPicker: React.FC<{ onPick: (t: GameTheme) => void; onShare: 
           </button>
         ))}
       </div>
-      <h2 className="font-semibold text-[15px] mb-2.5">2. Who are you playing with?</h2>
-      <div className="space-y-2.5">
+      </section>
+      <section>
+      <h2 className="home-h2 font-semibold text-[15px]">2. Who are you playing with?</h2>
+      <div className="home-editions">
         {EDITIONS.map(e => (
           <button
             key={e.id}
             onClick={() => onPick(e.id)}
-            className="w-full text-left bg-paper border border-sand rounded-card px-5 py-3 hover:bg-paper-hover hover:border-sand-strong active:scale-[0.99] transition duration-[120ms]"
+            className="w-full text-left bg-paper border border-sand rounded-card px-5 hover:bg-paper-hover hover:border-sand-strong active:scale-[0.99] transition duration-[120ms]"
           >
-            <span className="block font-serif text-[24px] t-display leading-tight">{e.name} {e.emoji}</span>
+            <span className="block font-serif t-display leading-tight">{e.name} {e.emoji}</span>
             <span className="text-muted text-[15px]">{e.sub}</span>
           </button>
         ))}
+      </div>
+      </section>
       </div>
     </div>
   </div>

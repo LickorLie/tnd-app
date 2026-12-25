@@ -151,7 +151,6 @@ input, textarea, select { font-size: 16px; } /* voorkomt inzoomen op iOS */
 }
 /* Heel smalle telefoons: alle drie de knoppen passen naast elkaar */
 @media (max-width: 359px) { .game-actions button { padding-left: 8px; padding-right: 8px; font-size: 14px; min-width: 0; } .game-actions svg { display: none; } }
-@media (max-height: 600px) { .home-title { margin-top: 0; margin-bottom: 16px; } }
 
 /* Beginpagina: twee spellen om uit te kiezen */
 .game-tile { text-align: left; padding: 10px 12px 12px; border-radius: var(--r-card); border: 1px solid var(--line-strong); background: var(--surface); transition: transform .12s, border-color .12s; }
@@ -161,7 +160,55 @@ input, textarea, select { font-size: 16px; } /* voorkomt inzoomen op iOS */
 .game-tile-art.is-table { background: radial-gradient(circle, #1F6A5C 0%, #124238 58%, #0B2A25 100%); }
 .mini-card { display: flex; align-items: center; justify-content: center; width: 46px; height: 64px; margin: 0 -4px; border-radius: 8px; background: #F6EBDD; color: #2B1424; font: 500 24px Fraunces, Georgia, serif; box-shadow: 0 6px 14px -6px rgba(0,0,0,.6); }
 .mini-card.is-dare { background: #D01A45; color: #F6EBDD; }
-@media (max-height: 760px) { .game-tile-art { height: 64px; } .mini-card { width: 34px; height: 48px; font-size: 18px; } .home-title { margin-top: 0; margin-bottom: 16px; } .home-title h1 { font-size: 36px; } .home-break { display: none; } }
+/* Startpagina: past zonder scrollen; hoe lager het scherm, hoe compacter */
+.home { padding-top: 16px; padding-bottom: 20px; }
+.home-title { margin-bottom: 24px; }
+.home-title h1 { font-size: clamp(38px, 12vw, 56px); }
+.home-title p { margin-top: 6px; }
+.home-steps { display: grid; gap: 22px; }
+.home-h2 { margin-bottom: 10px; }
+.home-editions { display: grid; gap: 10px; }
+.home-editions button { padding-top: 11px; padding-bottom: 11px; }
+.home-editions button .font-serif { font-size: 24px; }
+@media (max-height: 800px) {
+  .home { padding-top: 10px; padding-bottom: 12px; }
+  .home-title { margin-bottom: 16px; }
+  .home-steps { gap: 16px; }
+  .home-h2 { margin-bottom: 8px; }
+  .home-editions { gap: 8px; }
+  .home-editions button { padding-top: 7px; padding-bottom: 7px; }
+  .game-tile-art { height: 68px; }
+  .mini-card { width: 34px; height: 48px; font-size: 18px; }
+}
+@media (max-height: 690px) {
+  .home { padding-top: 4px; padding-bottom: 8px; }
+  .home-title { margin-bottom: 10px; }
+  .home-title h1 { font-size: 36px; }
+  .home-title p { margin-top: 0; }
+  .home-steps { gap: 12px; }
+  .home-h2 { margin-bottom: 6px; }
+  .home-editions button { padding-top: 4px; padding-bottom: 5px; }
+  .home-editions button .font-serif { font-size: 21px; }
+  .game-tile { padding: 8px 10px; }
+  .game-tile-art { height: 56px; margin-bottom: 7px; }
+  .mini-card { width: 30px; height: 42px; font-size: 16px; }
+}
+@media (max-height: 610px) {
+  .home-title p { display: none; }
+  .home-title { margin-bottom: 4px; }
+  .home-title h1 { font-size: 32px; }
+  .home-steps { gap: 8px; }
+  .home-editions { gap: 6px; }
+  .home-editions button { padding-top: 2px; padding-bottom: 3px; }
+  .home-editions button .text-muted { font-size: 13px; }
+  .game-tile-art { height: 44px; margin-bottom: 5px; }
+  .mini-card { width: 24px; height: 34px; font-size: 13px; }
+}
+/* Telefoon op zijn kant: de twee stappen naast elkaar */
+@media (orientation: landscape) and (max-height: 520px) {
+  .home { max-width: 860px; }
+  .home-steps { grid-template-columns: 1fr 1fr; gap: 20px; }
+}
 
 /* Datum- en tijdvelden: zelfde hoogte en links uitgelijnd, ook op iPhone */
 .date-field { -webkit-appearance: none; appearance: none; min-width: 0; text-align: left; }
