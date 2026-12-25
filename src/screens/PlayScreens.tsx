@@ -31,7 +31,8 @@ export const EditionPicker: React.FC<{ onPick: (t: GameTheme) => void; onShare: 
           {mode === 'bottle' ? 'Spin the bottle, for grown-ups.' : isXmasActive() ? 'Truth or dare, Christmas edition 🎄' : 'Truth or dare, for grown-ups.'}
         </p>
       </div>
-      <div className="grid grid-cols-2 gap-3 mb-6" role="group" aria-label="Choose your game">
+      <h2 id="pick-game" className="font-semibold text-[15px] mb-2.5">1. Pick your game</h2>
+      <div className="grid grid-cols-2 gap-3 mb-6" role="group" aria-labelledby="pick-game">
         {([['cards', 'Truth or dare', 'Draw a card in turns'], ['bottle', 'Spin the bottle', 'The bottle picks who']] as const).map(([id, label, sub]) => (
           <button key={id} type="button" aria-pressed={mode === id} onClick={() => onMode(id)} className={`game-tile ${mode === id ? 'is-on' : ''}`}>
             <span className={`game-tile-art ${id === 'bottle' ? 'is-table' : ''}`} aria-hidden="true">
@@ -42,7 +43,7 @@ export const EditionPicker: React.FC<{ onPick: (t: GameTheme) => void; onShare: 
           </button>
         ))}
       </div>
-      <h2 className="font-semibold text-[15px] mb-2.5">Who are you playing with?</h2>
+      <h2 className="font-semibold text-[15px] mb-2.5">2. Who are you playing with?</h2>
       <div className="space-y-2.5">
         {EDITIONS.map(e => (
           <button

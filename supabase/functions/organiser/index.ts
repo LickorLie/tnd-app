@@ -59,7 +59,7 @@ async function mail(to: string | null, subject: string, lines: string[], button?
   const html = `<div style="font-family:Georgia,serif;max-width:480px;margin:auto;padding:24px;color:#2a0f1f"><p style="font-size:24px;margin:0 0 20px">Lick <i style="color:#c1121f">or</i> Lie</p>${lines.map(l => `<p style="font:16px/1.5 Arial,sans-serif">${esc(l)}</p>`).join('')}${button ? `<p style="margin:24px 0"><a href="${esc(button[1])}" style="background:#c1121f;color:#fff;padding:14px 22px;border-radius:12px;text-decoration:none;font:bold 16px Arial,sans-serif">${esc(button[0])}</a></p>` : ''}<p style="font:13px Arial,sans-serif;color:#776">Adult Party Lifestyle Agenda · lickorlie.com · 18+</p></div>`;
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: 'Lick or Lie <agenda@lickorlie.com>', to: [to], ...(env('REPLY_TO') ? { reply_to: env('REPLY_TO') } : {}), subject: subject.replace(/\s+/g, ' ').slice(0, 150), html, text: [...lines, button?.[1]].filter(Boolean).join('\n\n') }),
+    body: JSON.stringify({ from: 'Lick or Lie <info@lickorlie.com>', to: [to], subject: subject.replace(/\s+/g, ' ').slice(0, 150), html, text: [...lines, button?.[1]].filter(Boolean).join('\n\n') }),
   }).catch(() => null);
   if (!r?.ok) console.error('resend', r?.status, (await r?.text().catch(() => ''))?.slice(0, 200));
   return !!r?.ok;

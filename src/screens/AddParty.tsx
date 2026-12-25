@@ -206,10 +206,10 @@ const FeedForm: React.FC<{ me: Me | null; contact: Contact; setContact: (c: Cont
           {['The agenda page on your own website, or a calendar link (iCal, Google Calendar)', 'Open to everyone, without signing in', 'Every party has a name and a full date, as text'].map(t => <li key={t} className="flex gap-2"><Check size={17} className="shrink-0 mt-0.5 text-ok" />{t}</li>)}
           {['Instagram, Facebook or Linktree', 'A flyer, photo or PDF'].map(t => <li key={t} className="flex gap-2 text-muted"><X size={17} className="shrink-0 mt-0.5 text-rouge-text" />{t}</li>)}
         </ul>
-        <p className="mt-3">No agenda online? <button type="button" className="min-h-[44px] font-semibold underline underline-offset-4" onClick={onForm}>Use the form</button> and add all your dates and cities at once.</p>
       </div>
       <form onSubmit={test} noValidate className="space-y-4">
         <Field label="Link to your agenda"><input type="url" inputMode="url" maxLength={500} placeholder="https://yourclub.com/agenda" className={field} value={url} onChange={e => { setUrl(e.target.value); setFound(null); setError(''); }} /></Field>
+        <p className="!mt-1 text-[14px] text-muted">Don't have a link? <button type="button" className="min-h-[44px] font-semibold text-ink underline underline-offset-4" onClick={onForm}>Use the form</button></p>
         <div role="group" aria-label="Where are your parties?">
           <span className="block text-[14px] font-semibold mb-1">Where are your parties?</span>
           <Segmented value={multi ? 'multi' : 'one'} onChange={v => { setMulti(v === 'multi'); reset(); }} options={[{ value: 'one', label: 'In one city' }, { value: 'multi', label: 'In different cities' }]} />
