@@ -3,6 +3,7 @@ import { ChevronLeft, AlertCircle, MoreHorizontal, Share2 } from 'lucide-react';
 import { GameTheme, Player, Gender, Orientation } from '../types';
 import { Btn, Segmented, Sheet, Wordmark } from '../components/ui';
 import { isXmasActive } from '../utils/xmas';
+import { GameMode } from '../utils/bottle';
 
 /* ---------- 1. Start: kies een editie ---------- */
 
@@ -12,21 +13,27 @@ const EDITIONS: { id: GameTheme; name: string; emoji: string; sub: string }[] = 
   { id: 'friends', name: 'Friends', emoji: '🦄', sub: 'For adventurous friends' },
 ];
 
-export const EditionPicker: React.FC<{ onPick: (t: GameTheme) => void; onShare: () => void }> = ({ onPick, onShare }) => (
+export const EditionPicker: React.FC<{ onPick: (t: GameTheme) => void; onShare: () => void; mode: GameMode; onMode: (m: GameMode) => void }> = ({ onPick, onShare, mode, onMode }) => (
   <div className="h-full overflow-y-auto bg-sheen bg-no-repeat">
     <div className="mx-auto w-full max-w-xl px-5 sm:px-6 pt-4 pb-6 flex flex-col min-h-full">
       <div className="flex justify-between items-center text-muted text-sm">
         <span className="font-semibold text-sm">18+</span>
         <Btn variant="ghost" aria-label="Share" onClick={onShare}><Share2 size={20} strokeWidth={1.5} /></Btn>
       </div>
-      <div className="mt-[6vh] mb-8">
+      <div className="home-title mt-[6vh] mb-8">
         <h1 className="font-serif font-medium text-[48px] sm:text-[60px] leading-none relative">
           {isXmasActive() && <span aria-hidden="true" className="absolute -top-3 -left-2 text-[0.4em] -rotate-[20deg]">🎅</span>}
           Lick <i className="wm-or text-rouge-display">or</i><br />Lie
         </h1>
         <p className="text-muted mt-3 text-[15px]">
-          {isXmasActive() ? 'Truth or dare, Christmas edition 🎄' : 'Truth or dare, for grown-ups.'}
+          {mode === 'bottle' ? 'Spin the bottle, for grown-ups.' : isXmasActive() ? 'Truth or dare, Christmas edition 🎄' : 'Truth or dare, for grown-ups.'}
         </p>
+      </div>
+      <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-btn border border-sand-strong bg-paper p-1" role="group" aria-label="Choose your game">
+        {([['cards', 'Truth or dare'], ['bottle', 'Spin the bottle']] as const).map(([id, label]) => (
+          <button key={id} type="button" aria-pressed={mode === id} onClick={() => onMode(id)}
+            className={`h-11 rounded-lg text-[15px] font-semibold transition duration-[120ms] active:scale-[0.98] ${mode === id ? 'bg-rouge text-rouge-ink' : 'text-muted hover:bg-paper-hover hover:text-ink'}`}>{label}</button>
+        ))}
       </div>
       <div className="space-y-3">
         {EDITIONS.map(e => (

@@ -2,6 +2,7 @@
 // ververste pagina als een redirect naar Stripe (ad-free checkout) en terug de voortgang
 // niet kost — sessionStorage is per tab/origin en overleeft zo'n externe redirect niet
 // betrouwbaar. Vervalt na 3 uur zonder activiteit.
+import { BottlePhase, GameMode, Twist } from './bottle';
 import { GameLevel, GameTheme, Player, Question } from '../types';
 
 const KEY = 'game_session_v1';
@@ -18,6 +19,12 @@ export type GameSnapshot = {
   currentQuestion: Question | null;
   showThemeSelection: boolean;
   seen: string[];
+  mode?: GameMode;
+  phase?: BottlePhase;
+  spinner?: number;
+  target?: number | null;
+  other?: number | null;
+  twist?: Twist;
   savedAt: number;
 };
 

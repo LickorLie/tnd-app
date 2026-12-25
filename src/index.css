@@ -122,3 +122,27 @@ input, textarea, select { font-size: 16px; } /* voorkomt inzoomen op iOS */
 @media (prefers-reduced-motion: reduce) {
   .xmas-sleigh { display: none; }
 }
+
+/* Spin the Bottle: ronde groene tafel, altijd passend in de vrije ruimte */
+.bottle-area { container-type: size; }
+.bottle-table { position: relative; width: min(100cqw, 100cqh, 460px); aspect-ratio: 1; border-radius: 50%; user-select: none; -webkit-tap-highlight-color: transparent;
+  background: radial-gradient(circle, #1F6A5C 0%, #124238 58%, #0B2A25 100%); box-shadow: inset 0 0 0 1px rgba(233,196,106,.45), 0 18px 40px -18px rgba(0,0,0,.6); }
+.bottle-seat { position: absolute; transform: translate(-50%, -50%); max-width: 27%; padding: 5px 10px; border-radius: 999px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 14px; font-weight: 600; line-height: 1.3; color: #F6EBDD; background: #0B2A25; border: 1px solid rgba(233,196,106,.4); transition: background-color .1s, color .1s; }
+.bottle-seat.is-small { max-width: 19%; padding: 3px 6px; font-size: 11px; }
+.bottle-seat.is-spinner { border-color: #E9C46A; color: #E9C46A; }
+.bottle-seat.is-on { background: #E9C46A; color: #2B1424; border-color: #E9C46A; z-index: 1; }
+/* Telefoon op zijn kant: tafel links, tekst en knoppen rechts */
+@media (orientation: landscape) and (max-height: 520px) {
+  .bottle-layout { flex-direction: row; gap: 24px; }
+  .bottle-controls { width: 46%; justify-content: center; min-height: 0; overflow-y: auto; }
+  .bottle-seat { font-size: 12px; padding: 3px 8px; }
+  /* Kaart: timer rechtsboven, zodat de tekst alle ruimte krijgt */
+  .game-card { padding: 14px 20px; }
+  .game-card .t-question { font-size: 19px; padding-top: 6px; padding-bottom: 6px; }
+  .game-timer { position: absolute; top: 12px; right: 16px; }
+  .game-timer-hint { display: none; }
+}
+/* Heel smalle telefoons: alle drie de knoppen passen naast elkaar */
+@media (max-width: 359px) { .game-actions button { padding-left: 8px; padding-right: 8px; font-size: 14px; min-width: 0; } .game-actions svg { display: none; } }
+@media (max-height: 600px) { .home-title { margin-top: 0; margin-bottom: 16px; } }

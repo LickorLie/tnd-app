@@ -24,11 +24,14 @@ interface Props {
   onJoker: () => void;
   onPass: () => void;
   onStop: () => void;
+  bottlePartner?: Player; // Spin the Bottle: de fles koos met wie
+  bothAnswer?: boolean;
+  note?: string;
 }
 
 const GameScreen: React.FC<Props> = ({
   type, question, players, currentPlayerIndex, level, countdown, timerStarted,
-  onStartTimer, onNext, onJoker, onPass, onStop,
+  onStartTimer, onNext, onJoker, onPass, onStop, bottlePartner, bothAnswer, note,
 }) => {
   const current = players[currentPlayerIndex];
   const [sheet, setSheet] = useState<null | 'players' | 'stop' | 'joker' | 'pass'>(null);
@@ -37,7 +40,9 @@ const GameScreen: React.FC<Props> = ({
   const partner = useMemo(() => {
     // Ook truths kunnen [partner] in de tekst hebben, zonder partnerkaart te zijn.
     if (!question.requiresPartner && !/\[partner\]/i.test(question.text)) return null;
-    const valid = getValidInteractionPartners(current, players, question.forPartner);
+    // Past de medespeler van de fles niet bij deze kaart, dan kiezen we gewoon uit iedereen
+    const pair = bottlePartner ? getValidInteractionPartners(current, [bottlePartner], question.forPartner) : [];
+    const valid = pair.length ? pair : getValidInteractionPartners(current, players, question.forPartner);
     return valid.length ? valid[Math.floor(Math.random() * valid.length)] : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [question, currentPlayerIndex]);
@@ -94,7 +99,7 @@ const GameScreen: React.FC<Props> = ({
           animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: 'blur(0px)' }}
           exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8, transition: { duration: dur.exit } }}
           transition={reduce ? { duration: 0.12 } : { duration: dur.card, ease: ease.silk }}
-          className="relative flex-1 min-h-0 bg-paper rounded-card shadow-card p-6 sm:p-10 flex flex-col overflow-hidden"
+          className="game-card relative flex-1 min-h-0 bg-paper rounded-card shadow-card p-6 sm:p-10 flex flex-col overflow-hidden"
         >
           {/* Haarlijn in de huidige levelkleur, of een kerstrand voor de tijdelijke xmas-kaarten */}
           <span className="absolute inset-x-0 top-0 h-[2px]" style={{ background: isXmasCard ? XMAS_HAIRLINE : LEVEL_VAR[Math.max(0, LEVELS.indexOf(level))] }} />
@@ -119,6 +124,7 @@ const GameScreen: React.FC<Props> = ({
               🎄 Christmas Special
             </span>
           )}
+          {note && <p className="mt-2 text-[13px] text-muted">{note}</p>}
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={step(0.08)} className={`font-serif t-question my-auto py-4 overflow-y-auto ${longText ? 'text-[20px] sm:text-[24px]' : 'text-[24px] sm:text-[30px]'} leading-[1.3]`}>
             {parts.map((p, i) => (typeof p === 'string' ? <span key={i}>{p}</span> : <span key={i} className="text-rouge-display">{p.name}</span>))}
           </motion.p>
@@ -131,7 +137,7 @@ const GameScreen: React.FC<Props> = ({
             </a>
           )}
           {hasTimer && !timerStarted && (
-            <div className="relative self-start flex flex-col items-start gap-1.5">
+            <div className="game-timer relative self-start flex flex-col items-start gap-1.5">
               {/* Lichtstraal draait rond de knop tot de timer start */}
               <button onClick={onStartTimer} className="beam relative rounded-full p-[2px] overflow-hidden transition active:scale-[0.98]">
                 <span aria-hidden="true" className="beam-ray" />
@@ -139,7 +145,7 @@ const GameScreen: React.FC<Props> = ({
                   <Timer size={18} strokeWidth={1.5} className="text-rouge-display" /> Start {Math.floor(total / 60)}:{String(total % 60).padStart(2, '0')} timer
                 </span>
               </button>
-              <span className="text-[13px] text-muted pl-1">Tap when you're ready 😈</span>
+              <span className="game-timer-hint text-[13px] text-muted pl-1">Tap when you're ready 😈</span>
             </div>
           )}
           {hasTimer && timerStarted && (
@@ -150,9 +156,9 @@ const GameScreen: React.FC<Props> = ({
 
       {/* Beurt + acties */}
       <p className="shrink-0 text-[12px] font-bold tracking-[0.12em] uppercase text-muted mt-3 mb-2">
-        {current.name}, your turn 🫣
+        {bothAnswer && bottlePartner ? `${current.name} & ${bottlePartner.name}, you both answer` : `${current.name}, your turn 🫣`}
       </p>
-      <motion.div className="shrink-0 flex gap-2 pb-2" key={"a" + question.text + currentPlayerIndex} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={step(0.16)}>
+      <motion.div className="game-actions shrink-0 flex gap-2 pb-2" key={"a" + question.text + currentPlayerIndex} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={step(0.16)}>
         <Btn className="flex-1" disabled={current.passesLeft === 0} onClick={() => setSheet('pass')}>
           <SkipForward size={18} strokeWidth={1.5} /> Pass <span className="text-muted font-medium">{current.passesLeft}</span>
         </Btn>
