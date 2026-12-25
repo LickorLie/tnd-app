@@ -142,6 +142,12 @@ input, textarea, select { font-size: 16px; } /* voorkomt inzoomen op iOS */
   .game-card .t-question { font-size: 19px; padding-top: 6px; padding-bottom: 6px; }
   .game-timer { position: absolute; top: 12px; right: 16px; }
   .game-timer-hint { display: none; }
+  /* Spelers: vraag links, lijst rechts, zodat de startknop zichtbaar blijft */
+  .setup-layout { display: grid; grid-template: 44px minmax(0, 1fr) auto / 1fr 1fr; column-gap: 24px; max-width: 820px; padding-top: 0; }
+  .setup-layout > header { grid-column: 1 / -1; height: 44px; }
+  .setup-layout > ul { grid-area: 2 / 2 / 4 / 3; margin-top: 0; min-height: 0; }
+  .setup-layout > .setup-start { grid-area: 3 / 1; padding: 4px 0 8px; }
+  .setup-layout .player-form > div:first-child { margin-bottom: 4px; }
 }
 /* Heel smalle telefoons: alle drie de knoppen passen naast elkaar */
 @media (max-width: 359px) { .game-actions button { padding-left: 8px; padding-right: 8px; font-size: 14px; min-width: 0; } .game-actions svg { display: none; } }
@@ -156,5 +162,3 @@ input, textarea, select { font-size: 16px; } /* voorkomt inzoomen op iOS */
 .mini-card { display: flex; align-items: center; justify-content: center; width: 46px; height: 64px; margin: 0 -4px; border-radius: 8px; background: #F6EBDD; color: #2B1424; font: 500 24px Fraunces, Georgia, serif; box-shadow: 0 6px 14px -6px rgba(0,0,0,.6); }
 .mini-card.is-dare { background: #D01A45; color: #F6EBDD; }
 @media (max-height: 760px) { .game-tile-art { height: 64px; } .mini-card { width: 34px; height: 48px; font-size: 18px; } .home-title { margin-top: 0; margin-bottom: 16px; } .home-title h1 { font-size: 36px; } .home-break { display: none; } }
-
-@media (max-height: 700px) { .setup-title { font-size: 24px; margin-bottom: 8px; } }

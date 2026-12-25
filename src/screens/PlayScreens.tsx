@@ -68,13 +68,13 @@ export const PlayerSetup: React.FC<{
   onBack: () => void;
   onStart: () => void;
 }> = ({ players, actions, onRemoveAll, onBack, onStart }) => (
-  <div className="flex flex-col h-full mx-auto w-full max-w-xl px-5 sm:px-6 pt-2">
+  <div className="setup-layout flex flex-col h-full mx-auto w-full max-w-xl px-5 sm:px-6 pt-2">
     <header className="flex items-center justify-between h-14 shrink-0">
       <Btn variant="ghost" aria-label="Back" onClick={onBack}><ChevronLeft size={24} strokeWidth={1.5} /></Btn>
       <Wordmark className="text-[22px]" />
       <span className="w-11" />
     </header>
-    <h1 className="setup-title font-serif text-[30px] leading-[1.15] t-display shrink-0 mb-3">Who's playing? 🤭</h1>
+    <h1 className="sr-only">Players</h1>
     {/* Alleen de lijst scrollt */}
     <PlayerEditor players={players} actions={actions} listClass="flex-1 min-h-[72px] overflow-y-auto">
       {players.length === 0 && <li className="py-6 text-center text-muted text-[15px]">Partner dares only happen when it fits both players.</li>}
@@ -83,7 +83,7 @@ export const PlayerSetup: React.FC<{
       )}
     </PlayerEditor>
 
-    <div className="shrink-0 py-3">
+    <div className="setup-start shrink-0 py-3">
       <Btn variant="primary" full disabled={players.length < 2} onClick={onStart}>
         {players.length < 2 ? `Add ${2 - players.length} more player${players.length === 1 ? '' : 's'}` : 'Start game'}
       </Btn>
