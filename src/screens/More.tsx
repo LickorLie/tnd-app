@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { ChevronRight, ChevronLeft, Mail, BookOpen, ShieldCheck, Lock, Palette, AlertCircle, Sparkles, Check } from 'lucide-react';
+import { ChevronRight, ChevronLeft, Mail, BookOpen, ShieldCheck, Lock, Palette, Heart, AlertCircle, Sparkles, Check } from 'lucide-react';
 import { getLookPref, setLookPref, LookPref } from '../utils/theme';
 import { supabase } from '../utils/supabase';
 import { track } from '../utils/analytics';
 import { Btn, ScreenTitle, Segmented } from '../components/ui';
 import { startAdFreeCheckout, restorePurchase } from '../utils/checkout';
 
-type Page = 'menu' | 'contact' | 'rules' | 'adults' | 'privacy' | 'look';
+type Page = 'menu' | 'about' | 'contact' | 'rules' | 'adults' | 'privacy' | 'look';
 
 const Contact: React.FC = () => {
   const [form, setForm] = useState({ name: '', email: '', message: '', type: 'idea' });
@@ -50,6 +50,28 @@ const Rules: React.FC = () => (
     ].map(([t, d]) => (
       <div key={t} className="border-b border-sand pb-3"><h2 className="font-serif text-[22px] t-display">{t}</h2><p className="text-muted">{d}</p></div>
     ))}
+  </div>
+);
+
+/* Het verhaal van de makers */
+const About: React.FC<{ onPlay: () => void }> = ({ onPlay }) => (
+  <div className="text-[16px] leading-relaxed">
+    <div className="about-cards" aria-hidden="true"><i className="mini-card -rotate-[10deg]">T</i><i className="mini-card is-dare rotate-[8deg]">S</i></div>
+    <h2 className="font-serif text-[26px] t-display leading-tight mb-3">Her idea. His code.</h2>
+    <div className="space-y-3">
+      <p>We're Thomas A. & Scarlett, a couple who love a good party. Big Little Secrets is one of our favourites, and we've shared plenty of adventures along the way.</p>
+      <p>Scarlett came up with Lick or Lie and knew exactly how it should look. Thomas built it for her.</p>
+    </div>
+    <h2 className="font-serif text-[22px] t-display mt-6 mb-1">Why a game?</h2>
+    <p>Because the first half hour can be awkward. You're at someone's place, everyone's curious, and nobody wants to go first. A card or a bottle does it for you. It breaks the ice, builds the tension and gets everyone laughing.</p>
+    <h2 className="font-serif text-[22px] t-display mt-6 mb-1">Do we play it ourselves?</h2>
+    <div className="space-y-3">
+      <p>Of course. Lovers is for our nights in, just the two of us. Playing something intimate together is half the fun.</p>
+      <p>And Spicy? Maybe. Maybe not. Ask us at the next party. 😏</p>
+      <p>Where your night goes is up to you.</p>
+    </div>
+    <p className="font-serif italic text-[22px] mt-5 mb-6">Thomas A. & Scarlett</p>
+    <Btn variant="primary" full onClick={onPlay}>Start a game</Btn>
   </div>
 );
 
@@ -136,7 +158,7 @@ const RestorePurchase: React.FC<{ onRestored: () => void }> = ({ onRestored }) =
   );
 };
 
-const More: React.FC<{ adFree?: boolean; onAdFreeChange?: (v: boolean) => void }> = ({ adFree = false, onAdFreeChange }) => {
+const More: React.FC<{ adFree?: boolean; onAdFreeChange?: (v: boolean) => void; onPlay: () => void }> = ({ adFree = false, onAdFreeChange, onPlay }) => {
   const [page, setPage] = useState<Page>('menu');
   const [buying, setBuying] = useState(false);
   const [buyError, setBuyError] = useState(false);
@@ -146,13 +168,14 @@ const More: React.FC<{ adFree?: boolean; onAdFreeChange?: (v: boolean) => void }
     if (!ok) { setBuying(false); setBuyError(true); }
   };
   const items: { id: Page; label: string; Icon: React.FC<{ size?: number; strokeWidth?: number }> }[] = [
+    { id: 'about', label: 'About us', Icon: Heart },
     { id: 'contact', label: 'Contact', Icon: Mail },
     { id: 'rules', label: 'Game rules', Icon: BookOpen },
     { id: 'adults', label: '18+ only', Icon: ShieldCheck },
     { id: 'privacy', label: 'Privacy', Icon: Lock },
     { id: 'look', label: 'Look', Icon: Palette },
   ];
-  const title = items.find(i => i.id === page)?.label;
+  const title = page === 'about' ? 'Who are we?' : items.find(i => i.id === page)?.label;
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto w-full max-w-xl px-5 sm:px-6 pt-4 pb-8">
@@ -202,6 +225,7 @@ const More: React.FC<{ adFree?: boolean; onAdFreeChange?: (v: boolean) => void }
           <>
             <button onClick={() => setPage('menu')} className="flex items-center gap-1 text-muted text-[15px] mb-2 hover:text-ink"><ChevronLeft size={18} strokeWidth={1.5} />More</button>
             <ScreenTitle>{title}</ScreenTitle>
+            {page === 'about' && <About onPlay={onPlay} />}
             {page === 'contact' && <Contact />}
             {page === 'rules' && <Rules />}
             {page === 'adults' && <Adults />}

@@ -213,3 +213,6 @@ input, textarea, select { font-size: 16px; } /* voorkomt inzoomen op iOS */
 /* Datum- en tijdvelden: zelfde hoogte en links uitgelijnd, ook op iPhone */
 .date-field { -webkit-appearance: none; appearance: none; min-width: 0; text-align: left; }
 .date-field::-webkit-date-and-time-value { text-align: left; }
+/* Over ons: twee kaarten met de voorletters */
+.about-cards { display: flex; align-items: center; justify-content: center; height: 128px; margin-bottom: 20px; border-radius: 16px; background: var(--accent-soft); }
+.about-cards .mini-card { width: 60px; height: 84px; font-size: 32px; }

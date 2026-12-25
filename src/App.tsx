@@ -515,7 +515,7 @@ const App: React.FC = () => {
         <Suspense fallback={<p className="py-16 text-center text-muted">Loading…</p>}>
         {activeTab === 'agenda' && <Agenda place={place} onPlace={setPlace} ctl={placeCtl} />}
         {activeTab === 'deals' && <Deals place={place} onPlace={setPlace} ctl={placeCtl} />}
-        {activeTab === 'more' && <More adFree={adFree} onAdFreeChange={setAdFreeFlag} />}
+        {activeTab === 'more' && <More adFree={adFree} onAdFreeChange={setAdFreeFlag} onPlay={() => setActiveTab('play')} />}
         </Suspense>
       </main>
 
