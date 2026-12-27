@@ -57,13 +57,14 @@ const BottleScreen: React.FC<Props> = ({ players, spinner, target, phase, twist,
     const from = rotate.get();
     // Niet elke keer precies in het midden van een naam: dat voelt als een echte fles
     const end = to * step + (Math.random() - 0.5) * Math.min(step * 0.45, 24);
-    const turns = reduce ? 0 : 4 + Math.floor(Math.random() * 3);
+    // Het draaien is het spel zelf: bij 'verminder beweging' rustiger, maar nooit overslaan
+    const turns = reduce ? 2 : 4 + Math.floor(Math.random() * 3);
     const goal = from + turns * 360 + ((((end - from) % 360) + 360) % 360);
     let last = -1;
     onSpin();
     running.current = animate(from, goal, {
-      duration: reduce ? 0.01 : 3.6,
-      ease: [0.12, 0.7, 0.12, 1],
+      duration: reduce ? 3 : 3.6,
+      ease: reduce ? [0.25, 0.6, 0.3, 1] : [0.12, 0.7, 0.12, 1],
       onUpdate: v => {
         rotate.set(v);
         const now = ((Math.round(v / step) % players.length) + players.length) % players.length;
