@@ -13,6 +13,9 @@ export type Pace = { played: number; levelCards: number; levelAt: number; adCard
 export const freshPace = (now = Date.now()): Pace => ({ played: 0, levelCards: 0, levelAt: now, adCards: 0, adAt: now });
 
 export const nextLevel = (level: GameLevel): GameLevel | null => ORDER[ORDER.indexOf(level) + 1] ?? null;
+// Hoe ver zijn we in dit level (0 = net begonnen, 1 = einde)? Het laatste level heeft geen einde en bouwt twee keer zo rustig op.
+export const levelProgress = (p: Pace, level: GameLevel, players: number): number =>
+  Math.min(1, (p.played - p.levelCards) / ((Math.max(PACE.minCards, PACE.turnsPerPlayer * players) - 1) * (nextLevel(level) ? 1 : 2)));
 export const votesNeeded = (players: number) => Math.floor(players / 2) + 1;
 export const canHeat = (p: Pace, level: GameLevel) => !!nextLevel(level) && p.played - p.levelCards >= PACE.heatCards;
 

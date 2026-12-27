@@ -14,7 +14,7 @@ import BottleScreen from './screens/BottleScreen';
 import { BOTTLE_PATH, BottlePhase, GameMode, Tally, Twist, onBottlePath, pickTwist, pickType } from './utils/bottle';
 import { GameLevel, GameTheme, Player, Question } from './types';
 import { isValidInteraction, withInto } from './utils/interactionRules';
-import { Pace, canHeat, freshPace, nextLevel, nextStep } from './utils/pace';
+import { Pace, canHeat, freshPace, levelProgress, nextLevel, nextStep } from './utils/pace';
 import { hasPartnerDare, selectQuestion, selectCard, selectBottleCard, resetSeenQuestions, getSeenQuestions, setSeenQuestions } from './utils/questionSelector';
 import { loadGame, saveGame, clearGame } from './utils/gameSession';
 import CookieBanner from './components/CookieBanner';
@@ -170,9 +170,10 @@ const App: React.FC = () => {
 
   // playerIndex meegeven: na setCurrentPlayerIndex is de state nog niet bijgewerkt,
   // waardoor de kaart anders voor de VORIGE speler werd gekozen.
-  const generateQuestion = (playerIndex: number = currentPlayerIndex, level: GameLevel = gameLevel) => {
+  const generateQuestion = (playerIndex: number = currentPlayerIndex, level: GameLevel = gameLevel, now: Pace = pace) => {
     const currentPlayer = players[playerIndex];
-    const card = selectCard(currentPlayer, players, gameTheme, level, Math.random() < 0.35 ? 'truth' : 'dare');
+    const card = selectCard(currentPlayer, players, gameTheme, level, Math.random() < 0.35 ? 'truth' : 'dare',
+      { progress: level === gameLevel ? levelProgress(now, level, players.length) : 0, crowd: players.length });
     if (!card) {
       console.error('No questions available (yet) for', gameTheme, gameLevel);
       return;
@@ -216,7 +217,7 @@ const App: React.FC = () => {
     const wanted = gameType ?? 'dare';
     const performer = twist === 'backfire' ? spinner : target;
     const partner = chosen ?? (twist === 'backfire' ? target : spinner);
-    const card = selectBottleCard(players[performer], players[partner], players, gameTheme, gameLevel, wanted, chosen !== undefined);
+    const card = selectBottleCard(players[performer], players[partner], players, gameTheme, gameLevel, wanted, chosen !== undefined, levelProgress(pace, gameLevel, players.length));
     if (!card) return;
     const truth = card.type === 'truth';
     setTally(t => ({ cards: t.cards + 1, truths: t.truths + (truth ? 1 : 0) }));
@@ -358,7 +359,8 @@ const App: React.FC = () => {
     
     const nextIndex = (currentPlayerIndex + 1) % players.length;
     setCurrentPlayerIndex(nextIndex);
-    generateQuestion(nextIndex, advance({ ...pace, played: pace.played + 1 }, currentPlayerIndex, heat));
+    const now = { ...pace, played: pace.played + 1 };
+    generateQuestion(nextIndex, advance(now, currentPlayerIndex, heat), now);
 
     setTimerStarted(false);
   };
@@ -380,7 +382,7 @@ const App: React.FC = () => {
     track('card_refused', { level: gameLevel, type: gameType ?? '' });
     patchCurrent(p => ({ shots: (p.shots ?? 0) + 1 }));
     if (gameType === 'dare' && await loadQuestions()) {
-      const truth = selectQuestion(players[currentPlayerIndex], players, gameTheme, gameLevel, 'truth');
+      const truth = selectQuestion(players[currentPlayerIndex], players, gameTheme, gameLevel, 'truth', { progress: levelProgress(pace, gameLevel, players.length), crowd: players.length });
       if (truth) {
         setSwitched(false);
         setTimerStarted(false);
