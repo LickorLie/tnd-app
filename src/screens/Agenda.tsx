@@ -8,7 +8,7 @@ import { eventDay, eventTime, dayToDate, isCurrent } from '../utils/eventTime';
 import { EventRow, eventsNow, loadEvents } from '../utils/events';
 import { openAdd, session } from '../utils/organiser';
 import AddParty from './AddParty';
-import { Btn, Chip, Pill, Segmented } from '../components/ui';
+import { Btn, Chip, LEVEL_NAME, Pill, Segmented } from '../components/ui';
 import PlaceChip from '../components/PlaceChip';
 
 type View = 'agenda' | 'clubs' | 'blog' | 'partners' | 'submit' | 'add';
@@ -432,7 +432,7 @@ const SubmitCard: React.FC = () => {
       <div className="flex flex-wrap gap-2">
         {(['Sweet', 'Hot', 'Sexy', 'Spicy', 'WetnWild'] as const).map(l => (
           <Chip key={l} active={level === l} onClick={() => setLevel(l)}>
-            {l === 'WetnWild' ? 'Wet & Wild' : l}
+            {LEVEL_NAME[l === 'WetnWild' ? 'Wet & Wild' : l]}
           </Chip>
         ))}
       </div>

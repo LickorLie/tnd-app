@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ExternalLink } from 'lucide-react';
 import { supabase } from '../utils/supabase';
-import { SponsorCard, Wordmark, Btn, LEVEL_EMOJI } from './ui';
+import { SponsorCard, Wordmark, Btn, LEVEL_EMOJI, levelLabel } from './ui';
 import { track } from '../utils/analytics';
 import { GameLevel, Player } from '../types';
 import { getValidInteractionPartners } from '../utils/interactionRules';
@@ -108,7 +108,7 @@ const BonusRoundAd: React.FC<BonusRoundAdProps> = ({ level, up, actor, players, 
         {/* Bonus-ronde kaart: dare die loopt zolang de ad duurt */}
         <div className="w-full max-w-md rounded-card bg-blush p-5 text-center">
           <span className="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-paper text-ink mb-2">
-            {up ? `Level up: ${level} ${LEVEL_EMOJI[level]}` : `Bonus round ${LEVEL_EMOJI[level]}`}
+            {up ? levelLabel(level) : `Bonus round ${LEVEL_EMOJI[level]}`}
           </span>
           {penalty ? (
             <p className="font-serif text-[20px] leading-snug text-on-soft">

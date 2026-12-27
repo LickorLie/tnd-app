@@ -4,10 +4,11 @@ import ShareMenu from './components/ShareMenu';
 import AgeGate from './components/AgeGate';
 import TabBar, { Tab } from './components/TabBar';
 import { motion } from 'framer-motion';
-import { Btn, Sheet, LEVEL_EMOJI, LEVELS, LEVEL_VAR } from './components/ui';
+import { Btn, Sheet, LEVELS, LEVEL_LINE, LEVEL_VAR, levelLabel } from './components/ui';
 import { dur, ease } from './utils/motion';
 import { EditionPicker, PlayerSetup } from './screens/PlayScreens';
 import GameScreen from './screens/GameScreen';
+import GroupQuestion from './screens/GroupQuestion';
 import { NewPlayer } from './components/PlayersSheet';
 import EndScreen, { Ended } from './screens/EndScreen';
 import BottleScreen from './screens/BottleScreen';
@@ -16,7 +17,7 @@ import { GameLevel, GameTheme, Player, Question } from './types';
 import { isValidInteraction, withInto } from './utils/interactionRules';
 import { Pace, canHeat, freshPace, isOver, levelProgress, nextLevel, nextStep } from './utils/pace';
 import { hasPartnerDare, selectQuestion, selectCard, selectBottleCard, resetSeenQuestions, getSeenQuestions, setSeenQuestions } from './utils/questionSelector';
-import { loadGame, saveGame, clearGame } from './utils/gameSession';
+import { GroupAsk, loadGame, saveGame, clearGame } from './utils/gameSession';
 import CookieBanner from './components/CookieBanner';
 import SnowOverlay from './components/SnowOverlay';
 import XmasDecor from './components/XmasDecor';
@@ -66,6 +67,7 @@ const App: React.FC = () => {
   const [pending, setPending] = useState<{ level: GameLevel; up: boolean } | null>(null);
   const [pace, setPace] = useState<Pace>(restored?.pace ?? freshPace());
   const [heat, setHeat] = useState<boolean>(restored?.heat ?? false); // de groep stemde voor een hoger level
+  const [groupAsk, setGroupAsk] = useState<GroupAsk>(restored?.groupAsk ?? 'no');
   const [tally, setTally] = useState<Tally>(restored?.tally ?? { cards: 0, truths: 0 });
   const [bonusActorIndex, setBonusActorIndex] = useState<number>(0);
   const [gameLevel, setGameLevel] = useState<GameLevel>(restored?.gameLevel ?? 'Sweet');
@@ -104,8 +106,8 @@ const App: React.FC = () => {
   // Lopend spel bewaren tegen per ongeluk verversen (zie utils/gameSession.ts)
   useEffect(() => {
     if (!isGameActive) return;
-    saveGame({ players, currentPlayerIndex, gameLevel, gameTheme, gameStartTime, isGameActive, gameType, currentQuestion, showThemeSelection, seen: getSeenQuestions(), mode, phase, spinner, target, other, twist, pace, heat, tally });
-  }, [pace, heat, tally, mode, phase, spinner, target, other, twist, players, currentPlayerIndex, gameLevel, gameTheme, gameStartTime, isGameActive, gameType, currentQuestion, showThemeSelection]);
+    saveGame({ players, currentPlayerIndex, gameLevel, gameTheme, gameStartTime, isGameActive, gameType, currentQuestion, showThemeSelection, seen: getSeenQuestions(), mode, phase, spinner, target, other, twist, pace, heat, tally, groupAsk });
+  }, [groupAsk, pace, heat, tally, mode, phase, spinner, target, other, twist, players, currentPlayerIndex, gameLevel, gameTheme, gameStartTime, isGameActive, gameType, currentQuestion, showThemeSelection]);
 
   /* ---- Tempo: levels en bonusrondes, altijd tussen twee beurten (regels in utils/pace.ts) ---- */
   // Geeft het level terug waarmee de volgende kaart gekozen moet worden
@@ -117,6 +119,8 @@ const App: React.FC = () => {
     if (step === 'level') setPace({ ...now, levelCards: now.played, levelAt: t, ...(isAdFree() ? {} : { adCards: now.played, adAt: t }) });
     else setPace(step === 'bonus' ? { ...now, adCards: now.played, adAt: t } : now);
     if (!step) return level;
+    // De groep is los en er wordt toch even gewisseld: hét moment om samen een vraag te bedenken
+    if (step === 'level' && level === 'Sexy' && groupAsk === 'no') setGroupAsk('open');
     if (!isAdFree()) {
       setBonusActorIndex(actor);
       setPending({ level, up: step === 'level' });
@@ -138,7 +142,7 @@ const App: React.FC = () => {
   useEffect(() => {
     // Pauzeert tijdens een level-up bonus-ronde/ad: anders loopt de countdown
     // onzichtbaar door en is de speler alweer bij een nieuwe vraag zodra de ad stopt.
-    if (!isGameActive || !currentQuestion || !timerStarted || gameType !== 'dare' || pending) return;
+    if (!isGameActive || !currentQuestion || !timerStarted || gameType !== 'dare' || pending || groupAsk === 'open') return;
     if (countdown <= 0) return;
     // Op de klok in plaats van tellen: gaat het scherm even uit, dan klopt de tijd nog steeds
     const endsAt = Date.now() + countdown * 1000;
@@ -155,7 +159,7 @@ const App: React.FC = () => {
     }, 250);
     return stop;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isGameActive, currentQuestion, timerStarted, gameType, pending]);
+  }, [isGameActive, currentQuestion, timerStarted, gameType, pending, groupAsk]);
 
   // Spelers onthouden op dit apparaat (alleen naam, geslacht en met wie ze dares willen)
   useEffect(() => {
@@ -280,6 +284,7 @@ const App: React.FC = () => {
     setIsGameActive(true);
     setGameStartTime(Date.now());
     setPace(freshPace());
+    setGroupAsk('no');
     setTally({ cards: 0, truths: 0 });
     setHeat(false);
     track('game_start', { theme: gameTheme, players: players.length, mode });
@@ -422,6 +427,15 @@ const App: React.FC = () => {
     return <BonusRoundAd level={pending.level} up={pending.up} actor={actor} players={players} onComplete={handleBonusRoundComplete} />;
   }
 
+  if (isGameActive && groupAsk === 'open' && activeTab === 'play') {
+    return <GroupQuestion theme={gameTheme} players={players.length} onDone={ms => {
+      // De speltijd stond stil zolang de groep bezig was
+      setPace(p => ({ ...p, levelAt: p.levelAt + ms, adAt: p.adAt + ms }));
+      setGroupAsk('done');
+      setLevelToast(gameLevel);
+    }} />;
+  }
+
   const inGame = isGameActive && (bottle || (!!gameType && !!currentQuestion));
 
   const share = async () => {
@@ -487,7 +501,7 @@ const App: React.FC = () => {
       );
     }
     if (ended) {
-      return <EndScreen ended={ended} starting={starting} error={startError} onAgain={handleStartGameAfterRules} onShare={share} onChange={() => { setEnded(null); setShowThemeSelection(true); }} />;
+      return <EndScreen ended={ended} theme={gameTheme} starting={starting} error={startError} onAgain={handleStartGameAfterRules} onShare={share} onChange={() => { setEnded(null); setShowThemeSelection(true); }} />;
     }
     if (showThemeSelection) {
       return (
@@ -547,7 +561,7 @@ const App: React.FC = () => {
             {bottle && <li><b className="text-ink">Together</b> A partner dare is with the person who spun, if that fits both of you.</li>}
             <li><b className="text-ink">Faster?</b> After 5 cards you can vote to turn up the heat 🔥</li>
             {bottle && <li><b className="text-ink">Twists</b> Sometimes the bottle changes the rules. You will see.</li>}
-            <li><b className="text-ink">Levels</b> Sweet 🍒 → Hot 🌶️ → Sexy 🍑 → Spicy 🥵 → Wet &amp; Wild 💦</li>
+            <li><b className="text-ink">Levels</b> {LEVEL_LINE}</li>
           </ul>
         </details>
         {startError && <p className="text-[13px] text-rouge-text mb-2">Couldn't load the cards. Check your connection and try again.</p>}
@@ -564,7 +578,7 @@ const App: React.FC = () => {
             className="toast flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold shadow-card"
           >
             <span className="w-2 h-2 rounded-full" style={{ background: LEVEL_VAR[LEVELS.indexOf(levelToast)] }} />
-            Level up: {levelToast} {LEVEL_EMOJI[levelToast]}
+            {levelLabel(levelToast)}
           </motion.div>
         </div>
       )}

@@ -3,7 +3,7 @@ import { ChevronRight, ChevronLeft, Mail, BookOpen, ShieldCheck, Lock, Palette, 
 import { getLookPref, setLookPref, LookPref } from '../utils/theme';
 import { supabase } from '../utils/supabase';
 import { track } from '../utils/analytics';
-import { Btn, ScreenTitle, Segmented } from '../components/ui';
+import { Btn, LEVEL_LINE, ScreenTitle, Segmented } from '../components/ui';
 import { startAdFreeCheckout, restorePurchase } from '../utils/checkout';
 
 type Page = 'menu' | 'about' | 'contact' | 'rules' | 'adults' | 'privacy' | 'look';
@@ -45,7 +45,7 @@ const Rules: React.FC = () => (
       ['Pass', 'You have two. No is a full answer — but it costs you a shot 🥃 or something else mind-expanding.'],
       ['Joker', 'One per game, free to use. Skip any card, no questions asked, no consequence.'],
       ['Timer', 'Some dares have a timer. Start it when you are ready.'],
-      ['Levels', 'Sweet 🍒 → Hot 🌶️ → Sexy 🍑 → Spicy 🥵 → Wet & Wild 💦. The game gets bolder as you play.'],
+      ['Levels', `${LEVEL_LINE}. The game gets bolder as you play.`],
       ['Consent', 'Only if you both want to. Anyone can stop at any time. Agree on a safeword before you start.'],
     ].map(([t, d]) => (
       <div key={t} className="border-b border-sand pb-3"><h2 className="font-serif text-[22px] t-display">{t}</h2><p className="text-muted">{d}</p></div>

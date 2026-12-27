@@ -59,6 +59,7 @@ function toQuestions(rows: Row[]): Questions {
     // Een dare met [partner] in de tekst heeft altijd een partner nodig, ook als het vinkje ontbreekt.
     const requiresPartner = item.requirespartner === true || (type === 'dare' && /\[partner\]/i.test(item.question));
     bucket.push({
+      id: item.id,
       text: item.question,
       requiresPartner,
       type: requiresPartner ? 'partner' : 'solo',

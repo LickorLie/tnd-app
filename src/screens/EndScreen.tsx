@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Share2 } from 'lucide-react';
-import { GameLevel, Player } from '../types';
-import { Btn, LEVEL_EMOJI, Wordmark } from '../components/ui';
+import { GameLevel, GameTheme, Player } from '../types';
+import { Btn, Sheet, Wordmark, levelLabel } from '../components/ui';
+import QuestionForm from '../components/QuestionForm';
 import { dur, ease } from '../utils/motion';
 
 export type Ended = { players: Player[]; level: GameLevel; minutes: number };
@@ -13,8 +14,9 @@ const top = (players: Player[], n: (p: Player) => number) => {
 };
 const who = (names: string[]) => (names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(' & '));
 
-const EndScreen: React.FC<{ ended: Ended; starting: boolean; error: boolean; onAgain: () => void; onShare: () => void; onChange: () => void }> = ({ ended, starting, error, onAgain, onShare, onChange }) => {
+const EndScreen: React.FC<{ ended: Ended; theme: GameTheme; starting: boolean; error: boolean; onAgain: () => void; onShare: () => void; onChange: () => void }> = ({ ended, theme, starting, error, onAgain, onShare, onChange }) => {
   const { players, level, minutes } = ended;
+  const [adding, setAdding] = useState(false);
   const cards = players.reduce((n, p) => n + p.questionsAnswered, 0);
   const awards = [
     { title: 'Most daring 😈', hit: top(players, p => p.dares ?? 0), unit: 'dare' },
@@ -26,7 +28,7 @@ const EndScreen: React.FC<{ ended: Ended; starting: boolean; error: boolean; onA
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: dur.card, ease: ease.silk }} className="mx-auto w-full max-w-xl min-h-full px-5 sm:px-6 pt-4 pb-6 flex flex-col">
         <Wordmark className="text-[22px] self-center mt-1" />
         <h1 className="font-serif t-display text-[36px] leading-[1.1] mt-[5vh]">What happened here, stays here.</h1>
-        <p className="text-muted mt-2">{cards} {cards === 1 ? 'card' : 'cards'}{minutes > 0 ? ` in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}` : ''}. You made it to {level} {LEVEL_EMOJI[level]}</p>
+        <p className="text-muted mt-2">{cards} {cards === 1 ? 'card' : 'cards'}{minutes > 0 ? ` in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}` : ''}. You made it to {levelLabel(level)}</p>
         <ul className="my-6 border-t border-sand">
           {awards.map(a => (
             <li key={a.title} className="flex items-baseline gap-3 py-3 border-b border-sand">
@@ -40,9 +42,13 @@ const EndScreen: React.FC<{ ended: Ended; starting: boolean; error: boolean; onA
           {error && <p role="alert" className="text-[13px] text-rouge-text">Couldn't load the cards. Check your connection and try again.</p>}
           <Btn variant="primary" full disabled={starting} onClick={onAgain}>{starting ? 'Shuffling the cards…' : 'Play again'}</Btn>
           <Btn full onClick={onShare}><Share2 size={18} strokeWidth={1.5} /> Send to your friends</Btn>
+          <button onClick={() => setAdding(true)} className="block w-full min-h-[44px] text-[15px] text-muted hover:text-ink">Add your own question</button>
           <button onClick={onChange} className="block w-full min-h-[44px] text-[15px] text-muted hover:text-ink">Pick another game</button>
         </div>
       </motion.div>
+      <Sheet open={adding} onClose={() => setAdding(false)} title="Add your own question">
+        <QuestionForm theme={theme} from="end" skipLabel="Cancel" onDone={() => setAdding(false)} />
+      </Sheet>
     </div>
   );
 };

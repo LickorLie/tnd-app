@@ -118,7 +118,12 @@ export const Toggle: React.FC<{ checked: boolean; onChange: (v: boolean) => void
 );
 
 export const LEVELS: GameLevel[] = ['Sweet', 'Hot', 'Sexy', 'Spicy', 'Wet & Wild'];
-export const LEVEL_EMOJI: Record<GameLevel, string> = { Sweet: '🍒', Hot: '🌶️', Sexy: '🍑', Spicy: '🥵', 'Wet & Wild': '💦' };
+export const LEVEL_EMOJI: Record<GameLevel, string> = { Sweet: '🍒', Hot: '😘', Sexy: '🍑', Spicy: '🥵', 'Wet & Wild': '💦' };
+// Namen op het scherm; de codes Hot en Spicy blijven bestaan in de database en in bewaarde spellen
+export const LEVEL_NAME: Record<GameLevel, string> = { Sweet: 'Sweet', Hot: 'Flirty', Sexy: 'Sexy', Spicy: 'Naughty', 'Wet & Wild': 'Wet & Wild' };
+export const levelKey = (level: GameLevel): string => (level === 'Wet & Wild' ? 'WetnWild' : level);
+export const levelLabel = (level: GameLevel) => `Level ${LEVELS.indexOf(level) + 1}: ${LEVEL_NAME[level]} ${LEVEL_EMOJI[level]}`;
+export const LEVEL_LINE = LEVELS.map((l, i) => `${i + 1}. ${LEVEL_NAME[l]} ${LEVEL_EMOJI[l]}`).join(' → ');
 export const LEVEL_BG = ['bg-lvl-1', 'bg-lvl-2', 'bg-lvl-3', 'bg-lvl-4', 'bg-lvl-5'];
 export const LEVEL_VAR = ['var(--level-1)', 'var(--level-2)', 'var(--level-3)', 'var(--level-4)', 'var(--level-5)'];
 
@@ -127,8 +132,11 @@ export const LevelBar: React.FC<{ level: GameLevel; className?: string }> = ({ l
   const reduce = useReducedMotion();
   const glows = document.documentElement.dataset.theme !== 'silk';
   return (
-    <div className={`flex items-center gap-2 min-w-0 ${className}`}>
-      <div className="flex gap-1 w-28 min-w-[56px] shrink">
+    <div className={`min-w-0 ${className}`}>
+      <span className="block text-[13px] leading-tight font-semibold text-ink whitespace-nowrap mb-1.5">
+        Level {idx + 1} of {LEVELS.length} · {LEVEL_NAME[level]} {LEVEL_EMOJI[level]}
+      </span>
+      <div className="flex gap-1 w-full max-w-[180px]">
         {LEVELS.map((_, i) => (
           <span key={i} className="relative flex-1 h-1 rounded-full bg-lvl-track overflow-hidden">
             {i <= idx && (
@@ -153,9 +161,6 @@ export const LevelBar: React.FC<{ level: GameLevel; className?: string }> = ({ l
           </span>
         ))}
       </div>
-      <span className="text-[13px] font-semibold text-ink whitespace-nowrap">
-        {level} {LEVEL_EMOJI[level]}
-      </span>
     </div>
   );
 };

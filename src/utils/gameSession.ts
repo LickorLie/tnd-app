@@ -10,6 +10,8 @@ import { GameLevel, GameTheme, Player, Question } from '../types';
 const KEY = 'game_session_v1';
 const MAX_IDLE_MS = 3 * 60 * 60 * 1000;
 
+export type GroupAsk = 'no' | 'open' | 'done'; // samen een vraag bedenken, één keer per spel
+
 export type GameSnapshot = {
   players: Player[];
   currentPlayerIndex: number;
@@ -30,6 +32,7 @@ export type GameSnapshot = {
   target?: number | null;
   other?: number | null;
   twist?: Twist;
+  groupAsk?: GroupAsk;
   savedAt: number;
 };
 

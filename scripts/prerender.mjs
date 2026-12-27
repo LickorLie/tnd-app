@@ -31,7 +31,7 @@ async function main() {
     { path: '/truth-or-dare-for-couples', theme: 'lovers', h1: 'Truth or dare for couples',
       title: 'Truth or Dare for Couples · Free naughty game | Lick or Lie',
       desc: 'A free truth or dare game for couples that starts sweet and turns spicy. No app, no account. Play on one phone tonight.',
-      intro: 'Turn date night into something you will talk about for weeks. Lick or Lie starts with sweet questions and slowly levels up through Sexy and Spicy to Wet & Wild, so you both set the pace. Everything is about the two of you.' },
+      intro: 'Turn date night into something you will talk about for weeks. Lick or Lie starts with sweet questions and slowly levels up through Flirty, Sexy and Naughty to Wet & Wild, so you both set the pace. Everything is about the two of you.' },
     { path: '/truth-or-dare-for-friends', theme: 'friends', h1: 'Truth or dare for friends',
       title: 'Truth or Dare for Friends · Free adult party game | Lick or Lie',
       desc: 'Daring truth or dare for adult friends and parties. Bold questions, cheeky dares, free in your browser. 18+.',
@@ -46,7 +46,7 @@ async function main() {
     write(t.path, layout({
       path: t.path, title: t.title, description: t.desc,
       body: `<h1>${esc(t.h1)}</h1><p class="lead">${esc(t.intro)}</p>${playCta()}
-<h2>How it works</h2><p>Add 2 or more players, pick a theme and start. Each turn is a truth or a dare. After a while the level goes up: Sweet 🍒 → Sexy 🍑 → Spicy 🥵 → Wet &amp; Wild 💦. Names stay on your phone; nothing is stored.</p>
+<h2>How it works</h2><p>Add 2 or more players, pick a theme and start. Each turn is a truth or a dare. After a while the level goes up: Sweet 🍒 → Flirty 😘 → Sexy 🍑 → Naughty 🥵 → Wet &amp; Wild 💦. Names stay on your phone; nothing is stored.</p>
 ${sample.length ? `<h2>A taste of the Sweet level</h2>${sample.map(q => `<div class="card">${esc(q.type === 'dare' ? 'Dare' : 'Truth')}: ${esc(String(q.question).replace(/\[partner\]/g, 'your partner'))}</div>`).join('')}` : ''}
 ${playCta('Start the game')}
 <p class="muted">Looking for a party tonight? See the <a href="/adult-party-lifestyle-agenda/">party agenda</a>.</p>`,

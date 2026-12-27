@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { dur, ease } from '../utils/motion';
-import { X, Users, Timer, Shield, SkipForward, ArrowRight } from 'lucide-react';
+import { Flag, X, Users, Timer, Shield, SkipForward, ArrowRight } from 'lucide-react';
 import { track } from '../utils/analytics';
 import { Deal, countCard, dealFor, propDealFor } from '../utils/deals';
 import { GameLevel, Player, Question } from '../types';
 import { getValidInteractionPartners } from '../utils/interactionRules';
 import PlayersSheet, { PlayerActions } from '../components/PlayersSheet';
+import ReportCard, { isReported } from '../components/ReportCard';
 import HeatVote, { Heat } from '../components/HeatVote';
 import { Btn, Sheet, Wordmark, LEVELS, LEVEL_VAR } from '../components/ui';
 import { isXmasActive } from '../utils/xmas';
@@ -39,7 +40,7 @@ const GameScreen: React.FC<Props> = ({
   onStartTimer, onNext, onJoker, onPass, onStop, bottlePartner, bothAnswer, note, onRefuse, playerActions, heat,
 }) => {
   const current = players[currentPlayerIndex];
-  const [sheet, setSheet] = useState<null | 'players' | 'stop' | 'joker' | 'pass' | 'out'>(null);
+  const [sheet, setSheet] = useState<null | 'players' | 'stop' | 'joker' | 'pass' | 'out' | 'report'>(null);
 
   // Eén partner per kaart kiezen (verandert niet bij elke render)
   const partner = useMemo(() => {
@@ -114,7 +115,7 @@ const GameScreen: React.FC<Props> = ({
             <motion.span aria-hidden="true" className="absolute inset-0 rounded-card pointer-events-none shadow-glow" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }} />
           )}
           {isXmasCard && (
-            <span aria-hidden="true" className="absolute top-4 right-4 text-[22px] opacity-70 pointer-events-none -rotate-6">🎄</span>
+            <span aria-hidden="true" className="absolute top-6 right-[60px] text-[22px] opacity-70 pointer-events-none -rotate-6">🎄</span>
           )}
           <motion.div className="flex items-center justify-between" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={step(0)}>
             {isDare ? (
@@ -122,9 +123,16 @@ const GameScreen: React.FC<Props> = ({
             ) : (
               <span className="font-serif t-display text-[28px] leading-none px-4 py-1 rounded-full bg-blush text-on-soft">Truth 🤭</span>
             )}
+            <span className="flex items-center gap-2 -mr-3">
             {hasTimer && timerStarted && (
               <span className="font-serif t-display text-[30px] leading-none tnum text-rouge-display">{countdown > 0 ? `${Math.floor(countdown / 60)}:${String(countdown % 60).padStart(2, '0')}` : "Time's up"}</span>
             )}
+            {question.id && (
+              <button type="button" aria-label={isReported(question) ? 'You reported this card' : 'Report this card'} disabled={isReported(question)} onClick={() => setSheet('report')} className="relative z-10 shrink-0 h-11 w-11 inline-flex items-center justify-center rounded-btn text-muted hover:text-ink hover:bg-paper-hover disabled:text-rouge-display">
+                <Flag size={18} strokeWidth={1.5} fill={isReported(question) ? 'currentColor' : 'none'} />
+              </button>
+            )}
+            </span>
           </motion.div>
           {isXmasCard && (
             <span className="inline-block self-start mt-2 text-[12px] font-semibold px-2.5 py-1 rounded-full bg-[#1C6B45] text-[#F6EBDD]">
@@ -179,6 +187,8 @@ const GameScreen: React.FC<Props> = ({
 
       {/* Panelen */}
       <PlayersSheet open={sheet === 'players'} onClose={() => setSheet(null)} players={players} turn={current.name} busy={[current.name, partner?.name ?? '', bottlePartner?.name ?? '']} actions={playerActions} />
+
+      <ReportCard open={sheet === 'report'} onClose={() => setSheet(null)} question={question} level={level} />
 
       <Sheet open={sheet === 'stop'} onClose={() => setSheet(null)} title="Stop game?">
         <p className="text-muted mb-4">The game ends and the levels start over. Your players stay saved.</p>

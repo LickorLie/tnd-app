@@ -1,3 +1,4 @@
+// Vaste codes, gelijk aan de database. De namen op het scherm staan in LEVEL_NAME (components/ui.tsx).
 export type GameLevel = 'Sweet' | 'Hot' | 'Sexy' | 'Spicy' | 'Wet & Wild';
 export type GameTheme = '🍍' | 'lovers' | 'friends';
 export type Gender = 'male' | 'female';
@@ -17,6 +18,7 @@ export interface Player {
 }
 
 export interface Question {
+  id?: string; // ontbreekt bij een spel dat voor deze versie is bewaard
   text: string;
   requiresPartner: boolean;
   type: 'solo' | 'partner';

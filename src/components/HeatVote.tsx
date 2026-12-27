@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { GameLevel, Player } from '../types';
 import { nextLevel, votesNeeded } from '../utils/pace';
-import { Btn, Chip, LEVEL_EMOJI, LevelBar, Sheet } from './ui';
+import { Btn, Chip, LevelBar, levelLabel, Sheet } from './ui';
 
 export type Heat = { can: boolean; waiting: boolean; onUp: () => void };
 
@@ -21,13 +21,13 @@ const HeatVote: React.FC<{ level: GameLevel; players: Player[]; heat?: Heat; cla
       )}
       {next && (
         <Sheet open={open} onClose={() => setOpen(false)} title="Turn up the heat? 🔥">
-          <p className="text-muted mb-4">Want to go to {next} {LEVEL_EMOJI[next]} now? Tap your own name to vote yes. More than half has to agree.</p>
+          <p className="text-muted mb-4">Want to go to {levelLabel(next)} now? Tap your own name to vote yes. More than half has to agree.</p>
           <div className="flex flex-wrap gap-2 mb-5" role="group" aria-label="Votes">
             {players.map(p => (
               <Chip key={p.name} active={votes.includes(p.name)} className="!h-11 max-w-full truncate" onClick={() => setVotes(v => (v.includes(p.name) ? v.filter(n => n !== p.name) : [...v, p.name]))}>{p.name}{votes.includes(p.name) ? ' ✓' : ''}</Chip>
             ))}
           </div>
-          <Btn variant="primary" full disabled={left > 0} onClick={() => { setOpen(false); heat?.onUp(); }}>{left > 0 ? `${left} more ${left === 1 ? 'vote' : 'votes'} needed` : `Go to ${next} ${LEVEL_EMOJI[next]}`}</Btn>
+          <Btn variant="primary" full disabled={left > 0} onClick={() => { setOpen(false); heat?.onUp(); }}>{left > 0 ? `${left} more ${left === 1 ? 'vote' : 'votes'} needed` : `Go to ${levelLabel(next)}`}</Btn>
           <Btn full className="mt-2" onClick={() => setOpen(false)}>Not yet</Btn>
         </Sheet>
       )}
