@@ -14,7 +14,7 @@ import BottleScreen from './screens/BottleScreen';
 import { BOTTLE_PATH, BottlePhase, GameMode, Tally, Twist, onBottlePath, pickTwist, pickType } from './utils/bottle';
 import { GameLevel, GameTheme, Player, Question } from './types';
 import { isValidInteraction, withInto } from './utils/interactionRules';
-import { Pace, canHeat, freshPace, levelProgress, nextLevel, nextStep } from './utils/pace';
+import { Pace, canHeat, freshPace, isOver, levelProgress, nextLevel, nextStep } from './utils/pace';
 import { hasPartnerDare, selectQuestion, selectCard, selectBottleCard, resetSeenQuestions, getSeenQuestions, setSeenQuestions } from './utils/questionSelector';
 import { loadGame, saveGame, clearGame } from './utils/gameSession';
 import CookieBanner from './components/CookieBanner';
@@ -287,8 +287,8 @@ const App: React.FC = () => {
     else generateQuestion();
   };
 
-  const stopGame = () => {
-    if (players.some(p => p.questionsAnswered > 0)) setEnded({ players, level: gameLevel, minutes: gameStartTime ? Math.round((Date.now() - gameStartTime) / 60000) : 0 });
+  const stopGame = (final: Player[] = players) => {
+    if (final.some(p => p.questionsAnswered > 0)) setEnded({ players: final, level: gameLevel, minutes: gameStartTime ? Math.round((Date.now() - gameStartTime) / 60000) : 0 });
     resetSeenQuestions();
     clearGame();
     if (gameStartTime) {
@@ -298,7 +298,7 @@ const App: React.FC = () => {
         level: gameLevel,
         players: players.length,
         minutes: Math.round((Date.now() - gameStartTime) / 60000),
-        cards: players.reduce((n, p) => n + p.questionsAnswered, 0),
+        cards: final.reduce((n, p) => n + p.questionsAnswered, 0),
       });
     }
     setGameType(null);
@@ -334,10 +334,16 @@ const App: React.FC = () => {
     setPlayers(prev => prev.map((p, i) => (i === currentPlayerIndex ? { ...p, ...patch(p) } : p)));
 
   const moveToNextPlayer = (done = true) => {
+    const did = (p: Player) => (gameType === 'dare' ? { dares: (p.dares ?? 0) + 1 } : { truths: (p.truths ?? 0) + 1 });
+    const both = bottle && twist === 'both';
+    const scored = (p: Player, i: number) => (i === currentPlayerIndex || (both && i === other) ? { ...p, ...did(p) } : p);
+    // Laatste level voorbij: deze kaart telt nog mee, daarna het eindscherm
+    if (isOver({ ...pace, played: pace.played + 1 }, gameLevel)) {
+      stopGame((done ? players.map(scored) : players).map((p, i) => (i === currentPlayerIndex ? { ...p, questionsAnswered: p.questionsAnswered + 1 } : p)));
+      return;
+    }
     if (done) {
-      const did = (p: Player) => (gameType === 'dare' ? { dares: (p.dares ?? 0) + 1 } : { truths: (p.truths ?? 0) + 1 });
-      const both = bottle && twist === 'both';
-      setPlayers(prev => prev.map((p, i) => (i === currentPlayerIndex || (both && i === other) ? { ...p, ...did(p) } : p)));
+      setPlayers(prev => prev.map(scored));
     }
     if (bottle) {
       // Wie net aan de beurt was, draait de volgende keer
@@ -452,7 +458,7 @@ const App: React.FC = () => {
           groupOptions={target === null ? [] : matches(target)}
           heat={{ can: canHeat(pace, gameLevel), waiting: false, onUp: () => { track('heat_vote', { level: gameLevel }); advance(pace, spinner, true); } }}
           playerActions={playerActions}
-          onStop={stopGame}
+          onStop={() => stopGame()}
         />
       );
     }
@@ -472,7 +478,7 @@ const App: React.FC = () => {
           onPass={handleUsePass}
           onRefuse={handleRefuse}
           playerActions={playerActions}
-          onStop={stopGame}
+          onStop={() => stopGame()}
           bottlePartner={bottle && other !== null ? players[other] : undefined}
           bothAnswer={bottle && twist === 'both'}
           heat={bottle ? undefined : { can: canHeat(pace, gameLevel), waiting: heat, onUp: () => { track('heat_vote', { level: gameLevel }); setHeat(true); } }}
