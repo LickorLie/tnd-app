@@ -32,10 +32,10 @@ const ReportCard: React.FC<{ open: boolean; onClose: () => void; question: Quest
           <button type="button" onClick={() => setState('form')} className="block w-full min-h-[44px] mt-2 text-[15px] text-muted hover:text-ink">Change it</button>
         </div>
       ) : (
-        <form data-autofocus tabIndex={-1} className="outline-none" onSubmit={e => { e.preventDefault(); if (reason && ready) { setReport(question, level, reason, note); setState('saved'); } }}>
+        <form data-autofocus tabIndex={-1} className="!outline-none" onSubmit={e => { e.preventDefault(); if (reason && ready) { setReport(question, level, reason, note); setState('saved'); } }}>
           <div className="grid grid-cols-2 gap-2 mb-3">
             {REASONS.map(([r, label]) => (
-              <Btn key={r} type="button" aria-pressed={reason === r} onClick={() => setReason(r)} className={reason === r ? '!px-2 !bg-ink !text-cream !border-ink' : '!px-2'}>{reason === r && <span aria-hidden="true">✓</span>}{label}</Btn>
+              <Btn key={r} type="button" aria-pressed={reason === r} onClick={() => setReason(r)} className={reason === r ? '!px-1 !gap-1 !text-[14px] !bg-ink !text-cream !border-ink' : '!px-1 !text-[14px]'}>{reason === r && <span aria-hidden="true">✓</span>}{label}</Btn>
             ))}
           </div>
           {reason && (
