@@ -7,7 +7,8 @@ import { Deal, countCard, dealFor, propDealFor } from '../utils/deals';
 import { GameLevel, Player, Question } from '../types';
 import { getValidInteractionPartners } from '../utils/interactionRules';
 import PlayersSheet, { PlayerActions } from '../components/PlayersSheet';
-import ReportCard, { isReported } from '../components/ReportCard';
+import ReportCard from '../components/ReportCard';
+import { isSent, reportFor } from '../utils/reports';
 import HeatVote, { Heat } from '../components/HeatVote';
 import { Btn, Sheet, Wordmark, LEVELS, LEVEL_VAR } from '../components/ui';
 import { isXmasActive } from '../utils/xmas';
@@ -128,8 +129,8 @@ const GameScreen: React.FC<Props> = ({
               <span className="font-serif t-display text-[30px] leading-none tnum text-rouge-display">{countdown > 0 ? `${Math.floor(countdown / 60)}:${String(countdown % 60).padStart(2, '0')}` : "Time's up"}</span>
             )}
             {question.id && (
-              <button type="button" aria-label={isReported(question) ? 'You reported this card' : 'Report this card'} disabled={isReported(question)} onClick={() => setSheet('report')} className="relative z-10 shrink-0 h-11 w-11 inline-flex items-center justify-center rounded-btn text-muted hover:text-ink hover:bg-paper-hover disabled:text-rouge-display">
-                <Flag size={18} strokeWidth={1.5} fill={isReported(question) ? 'currentColor' : 'none'} />
+              <button type="button" aria-label={isSent(question) ? 'You reported this card' : reportFor(question) ? 'Change your report' : 'Report this card'} disabled={isSent(question)} onClick={() => setSheet('report')} className={`relative z-10 shrink-0 h-11 w-11 inline-flex items-center justify-center rounded-btn text-muted hover:text-ink hover:bg-paper-hover disabled:text-rouge-display ${reportFor(question) ? '!text-rouge-display' : ''}`}>
+                <Flag size={18} strokeWidth={1.5} fill={isSent(question) || reportFor(question) ? 'currentColor' : 'none'} />
               </button>
             )}
             </span>

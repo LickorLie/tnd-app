@@ -30,6 +30,7 @@ if (restored) setSeenQuestions(restored.seen);
 import { usePlace } from './utils/geo';
 import { useNewDeals } from './utils/deals';
 import { track } from './utils/analytics';
+import { flushReports } from './utils/reports';
 import { questions, loadQuestions } from './data/questions';
 import { AGENDA_PATH, onAgendaPath } from './utils/events';
 import { openAdd } from './utils/organiser';
@@ -160,6 +161,10 @@ const App: React.FC = () => {
     return stop;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isGameActive, currentQuestion, timerStarted, gameType, pending, groupAsk]);
+
+  // Meldingen gaan pas weg als de kaart voorbij is: tot dan kun je ze aanpassen
+  const openCard = isGameActive ? currentQuestion?.id : undefined;
+  useEffect(() => { flushReports(openCard); }, [openCard]);
 
   // Spelers onthouden op dit apparaat (alleen naam, geslacht en met wie ze dares willen)
   useEffect(() => {

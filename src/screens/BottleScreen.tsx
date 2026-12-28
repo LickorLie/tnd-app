@@ -42,14 +42,20 @@ const BottleScreen: React.FC<Props> = ({ players, spinner, target, phase, twist,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [players.length]);
 
-  // Gewone beurt: naam en truth of dare even laten landen, dan komt de kaart vanzelf
+  // Naam en truth of dare even laten landen (bij een twist wat langer: er is meer te lezen), dan komt de kaart
+  // vanzelf. Alleen als de groep iemand moet kiezen, wachten we.
+  const auto = twist !== 'passon' && twist !== 'group';
+  const [stuck, setStuck] = useState(false); // vangnet: kwam er toch geen kaart, dan een knop
   const show = useRef(onShow);
   show.current = onShow;
   useEffect(() => {
-    if (phase !== 'choose' || twist !== 'none' || sheet || loadError) return;
-    const t = setTimeout(() => show.current(), 1700);
-    return () => clearTimeout(t);
-  }, [phase, twist, target, sheet, loadError]);
+    setStuck(false);
+    if (phase !== 'choose' || !auto || sheet || loadError) return;
+    const wait = twist === 'none' ? 1700 : 3200;
+    const t = setTimeout(() => show.current(), wait);
+    const net = setTimeout(() => setStuck(true), wait + 2500);
+    return () => { clearTimeout(t); clearTimeout(net); };
+  }, [phase, twist, auto, target, sheet, loadError]);
 
   const spin = () => {
     if (phase !== 'spin') return;
@@ -136,14 +142,16 @@ const BottleScreen: React.FC<Props> = ({ players, spinner, target, phase, twist,
               <h1 className="font-serif t-display text-[34px] leading-tight text-center break-words mb-4">{t.name}… <span className="text-rouge-display">{type === 'truth' ? 'Truth 🤭' : 'Dare 😈'}</span></h1>
             )}
             {loadError && <p role="alert" className="text-[13px] text-rouge-text text-center mb-2">Couldn't load the cards. Check your connection and try again.</p>}
-            {twist === 'passon' || twist === 'group' ? (
+            {!auto ? (
               <div className="flex flex-wrap justify-center gap-2 max-h-[34dvh] overflow-y-auto p-1">
                 {(twist === 'group' ? groupOptions : players.map((_, i) => i).filter(i => i !== target)).map(i => (
                   <Btn key={players[i].name} disabled={loading} className="min-w-0 max-w-full !h-11 !px-3" onClick={() => (twist === 'group' ? onShow(i) : onPassOn(i))}><span className="truncate">{players[i].name}</span></Btn>
                 ))}
               </div>
+            ) : (loadError || stuck) && !loading ? (
+              <Btn variant="primary" full onClick={() => onShow()}>Try again</Btn>
             ) : (
-              <Btn variant="primary" full disabled={loading} onClick={() => onShow()}>{loading ? 'Shuffling the cards…' : loadError ? 'Try again' : 'Show the card'}</Btn>
+              <p className="h-[52px] flex items-center justify-center text-muted text-[15px]">{loading ? 'Shuffling the cards…' : 'Here comes the card…'}</p>
             )}
           </motion.div>
         )}
