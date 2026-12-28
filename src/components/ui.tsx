@@ -180,7 +180,7 @@ export const Sheet: React.FC<{ open: boolean; onClose: () => void; title?: strin
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current(); };
     window.addEventListener('keydown', onKey);
-    panel.current?.querySelector<HTMLElement>('button, a, input, textarea, select')?.focus({ preventScroll: true });
+    (panel.current?.querySelector<HTMLElement>('[data-autofocus]') ?? panel.current?.querySelector<HTMLElement>('button, a, input, textarea, select'))?.focus({ preventScroll: true });
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
   if (!open) return null;
